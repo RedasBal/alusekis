@@ -1,5 +1,6 @@
 import 'package:alusekis/features/stores/google_maps_provider.dart';
 import 'package:alusekis/features/stores/map_camera.dart';
+import 'package:alusekis/features/stores/map_marker_icons.dart';
 import 'package:alusekis/features/stores/store_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -71,6 +72,23 @@ void main() {
     await _pump(tester, brightness: Brightness.dark);
 
     expect(_map(tester).style, darkMapStyle);
+  });
+
+  testWidgets('the store and user pictures are drawn, tap-sized, for both themes',
+      (tester) async {
+    await tester.runAsync(() async {
+      for (final brightness in Brightness.values) {
+        final icons = await MapMarkerIcons.draw(
+          ColorScheme.fromSeed(seedColor: Colors.amber, brightness: brightness),
+          2,
+        );
+        final store = icons.store as BytesMapBitmap;
+        final origin = icons.origin as BytesMapBitmap;
+        expect((store.width, store.height), (48, 48));
+        expect(store.byteData.sublist(1, 4), 'PNG'.codeUnits);
+        expect(origin.byteData, isNot(store.byteData)); // a different picture
+      }
+    });
   });
 
   testWidgets('without any coordinates there is a message instead of a map', (tester) async {

@@ -2,6 +2,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'map_camera.dart';
+import 'map_marker_icons.dart';
 import 'map_provider.dart';
 import 'store_models.dart';
 
@@ -37,6 +38,9 @@ class GoogleMapsProvider implements MapProvider {
         ]),
       ),
       area: MapArea.around(points),
+      stores: located,
+      origin: origin,
+      onStoreTap: onStoreTap,
     );
   }
 }
@@ -56,31 +60,107 @@ const String darkMapStyle = '''
 ]
 ''';
 
-class _StoresMap extends StatelessWidget {
-  const _StoresMap({super.key, required this.area});
+/// Marker id of the user's own position.
+const MarkerId originMarkerId = MarkerId('origin');
+
+MarkerId storeMarkerId(int storeId) => MarkerId('store-$storeId');
+
+const String originTitle = 'Jūsų vieta';
+
+class _StoresMap extends StatefulWidget {
+  const _StoresMap({
+    super.key,
+    required this.area,
+    required this.stores,
+    required this.onStoreTap,
+    this.origin,
+  });
 
   final MapArea area;
 
+  /// Only stores that have coordinates.
+  final List<StoreItem> stores;
+  final void Function(StoreItem store) onStoreTap;
+  final GeoPoint? origin;
+
+  @override
+  State<_StoresMap> createState() => _StoresMapState();
+}
+
+class _StoresMapState extends State<_StoresMap> {
+  /// Null until drawn; the map shows its standard pins meanwhile.
+  MapMarkerIcons? _icons;
+  ColorScheme? _drawnFor;
+
   static LatLng _latLng(GeoPoint p) => LatLng(p.latitude, p.longitude);
 
-  Future<void> _fit(GoogleMapController controller) => controller.moveCamera(
-        area.isTiny
-            ? CameraUpdate.newLatLngZoom(_latLng(area.center), streetZoom)
-            : CameraUpdate.newLatLngBounds(
-                LatLngBounds(
-                  southwest: _latLng(area.southWest),
-                  northeast: _latLng(area.northEast),
-                ),
-                64,
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scheme = Theme.of(context).colorScheme;
+    if (scheme != _drawnFor) {
+      _drawnFor = scheme; // first build, or the theme changed
+      MapMarkerIcons.draw(scheme, MediaQuery.devicePixelRatioOf(context)).then((icons) {
+        if (mounted && scheme == _drawnFor) {
+          setState(() => _icons = icons);
+        }
+      });
+    }
+  }
+
+  Future<void> _fit(GoogleMapController controller) async {
+    if (!mounted) {
+      return;
+    }
+    final area = widget.area;
+    await controller.moveCamera(
+      area.isTiny
+          ? CameraUpdate.newLatLngZoom(_latLng(area.center), streetZoom)
+          : CameraUpdate.newLatLngBounds(
+              LatLngBounds(
+                southwest: _latLng(area.southWest),
+                northeast: _latLng(area.northEast),
               ),
-      );
+              64,
+            ),
+    );
+  }
+
+  Set<Marker> _markers() {
+    final icons = _icons;
+    final origin = widget.origin;
+    return {
+      for (final store in widget.stores)
+        Marker(
+          markerId: storeMarkerId(store.id),
+          position: LatLng(store.latitude!, store.longitude!),
+          icon: icons?.store ?? BitmapDescriptor.defaultMarker,
+          anchor: const Offset(0.5, 0.5),
+          // Read out by the screen reader; a tap opens the app's own sheet.
+          infoWindow: InfoWindow(title: store.name, snippet: store.address),
+          consumeTapEvents: true,
+          onTap: () => widget.onStoreTap(store),
+        ),
+      if (origin != null)
+        Marker(
+          markerId: originMarkerId,
+          position: _latLng(origin),
+          icon: icons?.origin ??
+              BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+          anchor: const Offset(0.5, 0.5),
+          infoWindow: const InfoWindow(title: originTitle),
+          zIndexInt: 1,
+        ),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return GoogleMap(
-      initialCameraPosition: CameraPosition(target: _latLng(area.center), zoom: 11),
+      initialCameraPosition: CameraPosition(target: _latLng(widget.area.center), zoom: 11),
       style: dark ? darkMapStyle : null,
+      markers: _markers(),
       minMaxZoomPreference: const MinMaxZoomPreference(3, 18),
       mapToolbarEnabled: false,
       // The map has its size only after the first frame.
