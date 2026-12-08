@@ -134,6 +134,68 @@ public sealed class ReportTests : IDisposable
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    [Fact]
+    public async Task The_request_as_the_app_sends_it_without_a_comment_is_stored()
+    {
+        var price = await PriceEntryAsync(150);
+        var (token, userId) = await SignInAsync();
+
+        // The app leaves the "comment" property out entirely when the field is empty.
+        var response = await ReportAsync(
+            token, new { priceEntryId = price, reason = "OutdatedData", idempotencyKey = "app" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        await using var db = _database.CreateContext();
+        var report = await db.Reports.AsNoTracking().SingleAsync();
+        Assert.Equal(userId, report.ReporterUserId);
+        Assert.Equal(ReportStatus.New, report.Status);
+        Assert.Equal(Now, report.SubmittedAt);
+        Assert.Null(report.Comment);
+    }
+
+    [Fact]
+    public async Task The_reporter_and_the_status_sent_by_the_client_are_ignored()
+    {
+        var price = await PriceEntryAsync(150);
+        var (token, userId) = await SignInAsync();
+
+        var response = await ReportAsync(token, new
+        {
+            priceEntryId = price,
+            reason = "WrongPrice",
+            idempotencyKey = "spoof",
+            reporterUserId = userId + 100,
+            status = "Confirmed",
+            submittedAt = "2000-01-01T00:00:00Z",
+        });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        await using var db = _database.CreateContext();
+        var report = await db.Reports.AsNoTracking().SingleAsync();
+        Assert.Equal(userId, report.ReporterUserId);
+        Assert.Equal(ReportStatus.New, report.Status);
+        Assert.Equal(Now, report.SubmittedAt);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(999_999)]
+    public async Task A_rejected_price_entry_id_answers_with_code_message_and_request_id(long id)
+    {
+        await PriceEntryAsync(150);
+        var (token, _) = await SignInAsync();
+
+        var response = await ReportAsync(token, Body(id, "WrongPrice", null, "dto"));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var error = await ReadErrorAsync(response);
+        Assert.Equal(ErrorCodes.NotFound, error.Code);
+        Assert.False(string.IsNullOrWhiteSpace(error.Message));
+        Assert.False(string.IsNullOrWhiteSpace(error.RequestId));
+        Assert.Equal((0, 0), await CountsAsync());
+    }
+
     // ---------- who may report ----------
 
     [Fact]

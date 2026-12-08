@@ -6,6 +6,7 @@ import 'package:alusekis/core/api/api_client.dart';
 import 'package:alusekis/core/storage/app_preferences.dart';
 import 'package:alusekis/core/storage/session_storage.dart';
 import 'package:alusekis/core/utils/price_format.dart';
+import 'package:alusekis/features/report/report_controller.dart';
 import 'package:alusekis/features/report/report_models.dart';
 import 'package:alusekis/features/report/report_screen.dart';
 import 'package:dio/dio.dart';
@@ -295,10 +296,7 @@ void main() {
     await _choose(tester, ReportReason.wrongPrice);
     await _submit(tester);
 
-    expect(
-      find.text('Nepavyko pateikti: nėra ryšio su serveriu. Pranešimas nepateiktas.'),
-      findsOneWidget,
-    );
+    expect(find.text(reportNoConnectionMessage), findsOneWidget);
     expect(find.text('Bandyti dar kartą'), findsOneWidget);
     expect(find.textContaining('Pranešimas pateiktas'), findsNothing);
     expect(result(), 'not popped');
@@ -340,8 +338,32 @@ void main() {
     await _choose(tester, ReportReason.wrongPrice);
     await _submit(tester);
 
-    expect(find.text('Nieko nerasta.'), findsOneWidget);
+    expect(find.text(reportPriceGoneMessage), findsOneWidget);
     expect(find.text('Bandyti dar kartą'), findsNothing);
+  });
+
+  testWidgets('a refused account is told why and what to do', (tester) async {
+    adapter.replyError('POST', _path, 403, 'forbidden');
+    final result = await _openForm(tester, adapter);
+
+    await _choose(tester, ReportReason.wrongPrice);
+    await _submit(tester);
+
+    expect(find.text(reportForbiddenMessage), findsOneWidget);
+    expect(find.text('Bandyti dar kartą'), findsNothing);
+    expect(result(), 'not popped');
+  });
+
+  test('the four reasons have the texts and server names of FR-12', () {
+    expect(
+      {for (final reason in ReportReason.values) reason.label: reason.apiName},
+      {
+        'Neteisinga kaina': 'WrongPrice',
+        'Kitas produktas': 'DifferentProduct',
+        'Pasenę duomenys': 'OutdatedData',
+        'Kita': 'Other',
+      },
+    );
   });
 
   testWidgets('a double tap sends once; after a second the button shows progress and stays disabled',

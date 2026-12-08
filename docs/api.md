@@ -334,19 +334,30 @@ Nesėkmingi atsakymai nesaugomi, todėl po `409 large_price_change` tas pats rak
 
 ---
 
-## Pranešimai apie klaidas 🕓
+## Pranešimai apie klaidas (NI-10: pateikimas ✅, nagrinėjimas 🕓)
 
-### `POST /api/v1/reports` (prisijungus)
+### ✅ `POST /api/v1/reports` (prisijungus: `User` arba `Admin`)
+Pranešimas apie abejotiną kainą (FR-12). Kaina **nekeičiama ir neslėpiama**. Būsena (`New`), pranešėjas (prisijungęs vartotojas) ir laikas (serverio, UTC) nustatomi serveryje; kliento atsiųsti tokie laukai ignoruojami.
 ```json
-// užklausa (+ Idempotency-Key)
-{ "priceEntryId": 41, "reason": "OutdatedData", "comment": "Kaina jau 1,69 €" }
+// užklausa
+{ "priceEntryId": 41, "reason": "OutdatedData", "comment": "Kaina jau 1,69 €", "idempotencyKey": "2b1f0c3e-..." }
 ```
 ```json
 // 201
-{ "id": 7, "priceEntryId": 41, "reason": "OutdatedData", "status": "New", "submittedAt": "2026-11-23T09:10:00Z" }
+{ "reportId": 7, "status": "New", "submittedAt": "2026-11-23T09:10:00Z" }
 ```
 
-### `GET /api/v1/reports?status=New&limit=50` (Admin)
+| Atvejis | Atsakymas |
+|---|---|
+| `reason` ne `WrongPrice`/`DifferentProduct`/`OutdatedData`/`Other` | `422 validation_failed` |
+| `comment` ilgesnis nei 500 simb. (apkarpius tarpus) arba tuščias, kai `reason` = `Other` | `422 validation_failed` |
+| nėra `priceEntryId`; `idempotencyKey` nėra, tuščias ar > 100 simb. | `422 validation_failed` |
+| Toks kainos įrašas neegzistuoja | `404 not_found` |
+| Neprisijungęs / rolė `Guest` | `401 unauthorized` / `403 forbidden` |
+| Tas pats raktas su tuo pačiu turiniu | pirminis atsakymas, `Idempotency-Replayed: true` |
+| Tas pats raktas su kitu turiniu | `409 idempotency_key_reused` |
+
+### 🕓 `GET /api/v1/admin/reports?status=New&limit=50` (Admin)
 ```json
 {
   "items": [
@@ -363,7 +374,7 @@ Nesėkmingi atsakymai nesaugomi, todėl po `409 large_price_change` tas pats rak
 }
 ```
 
-### `PATCH /api/v1/reports/{reportId}` (Admin)
+### 🕓 `PATCH /api/v1/admin/reports/{reportId}` (Admin)
 ```json
 // užklausa
 { "status": "Confirmed" }
@@ -372,6 +383,27 @@ Nesėkmingi atsakymai nesaugomi, todėl po `409 large_price_change` tas pats rak
 // 200
 { "id": 7, "status": "Confirmed", "resolvedAt": "2026-11-23T11:00:00Z", "resolvedByUserId": 1 }
 ```
+
+---
+
+## Administravimas
+
+Visi `/api/v1/admin/...` maršrutai skirti tik `Admin`: neprisijungęs gauna `401 unauthorized`, bet kuri kita rolė – `403 forbidden`. Rolė imama iš paskyros DB kiekvienoje užklausoje, ne iš kliento.
+
+### ✅ `GET /api/v1/admin/status`
+```json
+{ "status": "ok" }
+```
+
+### Demonstracinis administratorius
+Slaptažodis (12–128 simb.) imamas tik iš konfigūracijos ir nerašomas į kodą ar git:
+```powershell
+cd server
+$env:DemoAdmin__Password = Read-Host "Admin slaptažodis"
+dotnet run --project src/Alusekis.Api -- seed-admin
+Remove-Item Env:DemoAdmin__Password
+```
+El. paštas – `admin@alusekis.local`, keičiamas per `DemoAdmin__Email`. Pakartotinis paleidimas nieko nekeičia (nė slaptažodžio). Jei tuo adresu jau yra paprasta paskyra, ji nepaaukštinama – komanda baigiasi klaida.
 
 ---
 

@@ -20,6 +20,9 @@ class AuthUser {
 
   /// `Guest`, `User` or `Admin`. For display only; permissions are enforced by the server.
   final String role;
+
+  /// Only decides what the app shows; the server checks every administrator request.
+  bool get isAdmin => role == 'Admin';
 }
 
 enum AuthStatus {
