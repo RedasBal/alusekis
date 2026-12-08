@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Alusekis.Api.Admin;
 using Alusekis.Api.Auth;
+using Alusekis.Api.Labels;
 using Alusekis.Api.Prices;
 using Alusekis.Api.Products;
 using Alusekis.Api.Reports;
@@ -88,6 +89,7 @@ public static class ApiPipeline
         v1.MapPrices();
         v1.MapReports();
         v1.MapAdmin();
+        v1.MapLabels();
 
         return v1;
     }

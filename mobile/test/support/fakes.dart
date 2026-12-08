@@ -24,6 +24,15 @@ class InMemorySessionStorage extends SessionStorage {
   Future<void> clear() async => token = null;
 }
 
+/// A healthy answer to the connection check.
+ResponseBody pingReply() => ResponseBody.fromString(
+      '{"status":"ok"}',
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+
 class _Reply {
   const _Reply(this.status, this.body, {this.offline = false});
 
@@ -74,9 +83,14 @@ class FakeApiAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    requests.add(options);
     final key = '${options.method} ${options.path}';
     final replies = _routes[key];
+    // The forms check that the server can be reached. Unless a test scripts
+    // this, it succeeds and is not recorded: it carries no data.
+    if (replies == null && key == 'GET /api/v1/ping') {
+      return pingReply();
+    }
+    requests.add(options);
     if (replies == null) {
       throw StateError('No fake reply scripted for $key');
     }

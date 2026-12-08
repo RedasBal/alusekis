@@ -539,6 +539,59 @@ El. paštas – `admin@alusekis.local`, keičiamas per `DemoAdmin__Email`. Pakar
 
 ---
 
+## ✅ Etiketės atpažinimas (NI-09, FR-10, FR-11)
+
+### `POST /api/v1/labels/recognize` (prisijungus: `User` arba `Admin`)
+`multipart/form-data`, dalis `image`: **JPEG arba PNG iki 5 MB** (tikrinamas turinys, ne plėtinys). Atsakymas – tik siūlomos formos reikšmės; į DB **nieko nerašoma**, kaina išsaugoma tik vartotojui patvirtinus (`POST /prices` ar `POST /products`).
+```json
+// 200; neatpažintas laukas – null
+{ "name": "Švyturys Ekstra", "volumeMl": 500, "priceCents": 149 }
+```
+
+| Atvejis | Atsakymas |
+|---|---|
+| Ne JPEG/PNG arba ne `multipart/form-data` | `415 unsupported_media_type` |
+| Daugiau nei 5 MB | `413 payload_too_large` |
+| Sugadintas paveikslas | `422 image_invalid` |
+| Nėra dalies `image` | `422 validation_failed` |
+| Daugiau nei 10 užklausų per valandą (vienam vartotojui) | `429 too_many_requests` su `Retry-After` |
+| Neprisijungęs / `Guest` | `401 unauthorized` / `403 forbidden` |
+| Ollama neveikia, nėra modelio | `503 recognition_unavailable` |
+| Modelis atsakė nesuprantamai | `502 recognition_failed` |
+| Viršytas 20 s limitas | `504 recognition_timeout` |
+
+Nuotrauka pasukama pagal EXIF, sumažinama iki 1280 px ilgiausios kraštinės ir perkoduojama (EXIF ir vieta pašalinami). Ji laikoma **tik atmintyje**: laikinų failų nesukuriama. Ji siunčiama tik į šiame kompiuteryje veikiančią Ollama; nuotrauka ir modelio atsakymas nelogginami. Modelio atsakymas laikomas nepatikima įvestimi: pavadinimas 2–150 simb. vienoje eilutėje, kaina 1–50000 ct, talpa 1–50000 ml, kitaip `null`. Imama įprasta pakuotės kaina (ne €/l, ne užstatas, ne kaina su lojalumo kortele).
+
+### Ollama diegimas (Windows)
+Reikia vietos diske: **bent 4 GB programai** ir dar modeliui (`qwen3-vl:2b` ~1,9 GB, `qwen3-vl:8b` ~6,2 GB, `gemma4:e4b` ~6,6–9,5 GB).
+1. Atsisiųskite ir paleiskite `OllamaSetup.exe` iš <https://ollama.com/download> (administratoriaus teisių nereikia).
+2. Naujame PowerShell lange:
+```powershell
+ollama --version
+ollama pull qwen3-vl:8b      # silpnesniam kompiuteriui: ollama pull qwen3-vl:2b
+ollama list
+```
+3. Jei naudojate ne numatytąjį modelį, prieš paleisdami serverį: `$env:LabelRecognition__Model = "qwen3-vl:2b"`.
+
+**Portas iš išorės nepasiekiamas.** Ollama pagal nutylėjimą klauso tik `127.0.0.1:11434`. Nenustatykite `OLLAMA_HOST` ir nekurkite portui ugniasienės taisyklių. Patikrinimas (turi rodyti tik `127.0.0.1`):
+```powershell
+Get-NetTCPConnection -LocalPort 11434 -State Listen | Select-Object LocalAddress
+```
+Telefonas jungiasi tik prie backend'o, ne prie Ollama.
+
+| Nustatymas | Aplinkos kintamasis | Numatyta |
+|---|---|---|
+| `LabelRecognition:Provider` | `LabelRecognition__Provider` | `Ollama` (`Fake` – bandomos reikšmės be modelio) |
+| `LabelRecognition:OllamaUrl` | `LabelRecognition__OllamaUrl` | `http://127.0.0.1:11434` (tik šio kompiuterio adresas) |
+| `LabelRecognition:Model` | `LabelRecognition__Model` | `qwen3-vl:8b` |
+| `LabelRecognition:PromptVersion` | `LabelRecognition__PromptVersion` | `v1` |
+| `LabelRecognition:TimeoutSeconds` | `LabelRecognition__TimeoutSeconds` | `20` |
+| `LabelRecognition:RequestsPerHour` | `LabelRecognition__RequestsPerHour` | `10` |
+
+Pirmoji užklausa po paleidimo gali viršyti limitą, nes modelis dar kraunamas (vėliau jis laikomas atmintyje 10 min.).
+
+---
+
 ## Vietinis paleidimas
 
 ```bash

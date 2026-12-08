@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/utils/price_format.dart';
 import '../../shared/widgets/app_scaffold.dart';
 import '../age_gate/age_gate_host.dart';
+import '../label_scan/label_repository.dart';
+import '../label_scan/label_scan_panel.dart';
 import '../submit_price/open_submit_price.dart';
 import '../submit_price/submit_price_models.dart';
 import 'add_product_controller.dart';
@@ -36,6 +38,27 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
     _volume.dispose();
     _price.dispose();
     super.dispose();
+  }
+
+  /// Fills what was read from the label; a field that was not read keeps what
+  /// the user typed. Saving still needs "Patvirtinti".
+  void _fill(LabelReading reading) {
+    final name = reading.name;
+    final volume = reading.volumeMl;
+    final cents = reading.priceCents;
+    setState(() {
+      if (name != null) {
+        _name.text = name;
+      }
+      if (volume != null) {
+        _unit = VolumeUnit.ml;
+        _volume.text = '$volume';
+      }
+      if (cents != null) {
+        _price.text = priceFieldText(cents);
+      }
+    });
+    ref.read(addProductControllerProvider(_key).notifier).onEdited();
   }
 
   void _submit() {
@@ -135,6 +158,11 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
           children: [
             Text('Laukai, pažymėti *, yra privalomi.', style: theme.textTheme.bodyMedium),
             const SizedBox(height: 16),
+            LabelScanPanel(
+              form: 'product',
+              enabled: !busy,
+              onReading: _fill,
+            ),
             TextField(
               controller: _name,
               enabled: !busy,

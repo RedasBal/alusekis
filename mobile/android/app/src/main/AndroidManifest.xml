@@ -3,6 +3,10 @@
     <!-- Requested at run time, and only after the user taps "Naudoti vietą". -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- Requested at run time, and only after the user taps "Fotografuoti etiketę".
+         A device without a camera can still use the gallery. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="Alusekis"
         android:name="${applicationName}"
