@@ -56,6 +56,12 @@ public static class ErrorCodes
     public const string MergeVolumeMismatch = "merge_volume_mismatch";
     public const string AlreadyMerged = "already_merged";
 
+    // Label recognition.
+    public const string ImageInvalid = "image_invalid";
+    public const string RecognitionUnavailable = "recognition_unavailable";
+    public const string RecognitionFailed = "recognition_failed";
+    public const string RecognitionTimeout = "recognition_timeout";
+
     public static string ForStatus(int statusCode) => statusCode switch
     {
         StatusCodes.Status400BadRequest => BadRequest,

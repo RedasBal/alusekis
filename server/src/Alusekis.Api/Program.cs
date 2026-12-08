@@ -2,6 +2,7 @@ using Alusekis.Api.Api;
 using Alusekis.Api.Auth;
 using Alusekis.Api.Configuration;
 using Alusekis.Api.Health;
+using Alusekis.Api.Labels;
 using Alusekis.Api.Seeding;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,7 @@ builder.Services.AddAlusekisConfiguration(builder.Configuration);
 builder.Services.AddAlusekisApi();
 builder.Services.AddAlusekisAuth(builder.Configuration);
 builder.Services.AddAlusekisHealthChecks();
+builder.Services.AddAlusekisLabels(builder.Configuration);
 builder.Services.AddScoped<DataSeeder>();
 builder.Services.AddScoped<DemoAdminSeeder>();
 
