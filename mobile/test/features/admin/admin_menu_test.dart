@@ -75,7 +75,12 @@ void main() {
     expect(find.text('Administravimas'), findsNothing);
   });
 
-  testWidgets('an administrator sees it, with the two empty sections', (tester) async {
+  testWidgets('an administrator sees it, with the two sections', (tester) async {
+    _adapter.reply(
+      'GET',
+      '/api/v1/admin/reports',
+      body: {'items': <Object>[], 'total': 0, 'page': 1, 'pageSize': 20},
+    );
     await _pumpApp(tester, role: 'Admin');
     await _openAccount(tester);
 
@@ -92,7 +97,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pranešimai'));
     await tester.pumpAndSettle();
-    expect(find.text(adminReportsEmptyMessage), findsOneWidget);
+    expect(find.text('Naujų pranešimų nėra.'), findsOneWidget);
   });
 
   testWidgets('after signing out the menu is gone', (tester) async {
@@ -111,13 +116,18 @@ void main() {
     testWidgets('${role ?? 'a guest'}: an admin address shows only the explanation', (tester) async {
       await _pumpApp(tester, role: role);
 
-      for (final route in [Routes.admin, Routes.adminCatalog, Routes.adminReports]) {
+      for (final route in [
+        Routes.admin,
+        Routes.adminCatalog,
+        Routes.adminReports,
+        Routes.adminReport(5),
+      ]) {
         await _goTo(tester, route);
 
         expect(find.text(adminOnlyMessage), findsOneWidget);
         expect(find.text('Katalogas'), route == Routes.adminCatalog ? findsOneWidget : findsNothing);
         expect(find.text(adminCatalogEmptyMessage), findsNothing);
-        expect(find.text(adminReportsEmptyMessage), findsNothing);
+        expect(_adapter.requests.where((r) => r.path.contains('/admin/')), isEmpty);
       }
     });
   }

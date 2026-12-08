@@ -334,7 +334,7 @@ Nesėkmingi atsakymai nesaugomi, todėl po `409 large_price_change` tas pats rak
 
 ---
 
-## Pranešimai apie klaidas (NI-10: pateikimas ✅, nagrinėjimas 🕓)
+## Pranešimai apie klaidas (NI-10: pateikimas ✅, NI-12: nagrinėjimas ✅)
 
 ### ✅ `POST /api/v1/reports` (prisijungus: `User` arba `Admin`)
 Pranešimas apie abejotiną kainą (FR-12). Kaina **nekeičiama ir neslėpiama**. Būsena (`New`), pranešėjas (prisijungęs vartotojas) ir laikas (serverio, UTC) nustatomi serveryje; kliento atsiųsti tokie laukai ignoruojami.
@@ -357,32 +357,60 @@ Pranešimas apie abejotiną kainą (FR-12). Kaina **nekeičiama ir neslėpiama**
 | Tas pats raktas su tuo pačiu turiniu | pirminis atsakymas, `Idempotency-Replayed: true` |
 | Tas pats raktas su kitu turiniu | `409 idempotency_key_reused` |
 
-### 🕓 `GET /api/v1/admin/reports?status=New&limit=50` (Admin)
+### ✅ `GET /api/v1/admin/reports?status=New&page=1&pageSize=20` (Admin, FR-15)
+Pranešimų sąrašas, naujausi pirma (`submittedAt`, tada `id` mažėjančiai).
+
+| Parametras | Taisyklė |
+|---|---|
+| `status` | `New` / `Confirmed` / `Rejected`; nenurodžius – visi |
+| `page` | 1–100000, numatyta 1 |
+| `pageSize` | 1–100, numatyta 20 |
+
+Blogos reikšmės – `422 validation_failed`. Apie pranešėją duomenų negrąžinama.
 ```json
 {
   "items": [
     {
       "id": 7,
-      "priceEntryId": 41,
+      "status": "New",
       "reason": "OutdatedData",
       "comment": "Kaina jau 1,69 €",
-      "status": "New",
-      "reporterUserId": 2,
-      "submittedAt": "2026-11-23T09:10:00Z"
+      "submittedAt": "2026-11-23T09:10:00Z",
+      "version": 0,
+      "price": { "priceEntryId": 41, "priceCents": 149, "observedAt": "2026-11-12T09:00:00Z", "status": "Approved" },
+      "product": { "id": 1, "name": "Švyturys Ekstra", "brand": "Švyturys", "volumeMl": 500 },
+      "store": { "id": 1, "name": "Maxima XX", "address": "Ukmergės g. 282" },
+      "decision": null
     }
-  ]
+  ],
+  "total": 1,
+  "page": 1,
+  "pageSize": 20
 }
 ```
 
-### 🕓 `PATCH /api/v1/admin/reports/{reportId}` (Admin)
+### ✅ `GET /api/v1/admin/reports/{reportId}` (Admin)
+Vienas pranešimas ta pačia forma kaip sąrašo elementas. Nežinomas ID – `404 not_found`.
+
+### ✅ `POST /api/v1/admin/reports/{reportId}/decision` (Admin)
+Vienintelis ir galutinis sprendimas.
 ```json
 // užklausa
-{ "status": "Confirmed" }
+{ "status": "Confirmed", "comment": "Patikrinta lentynoje", "version": 0 }
 ```
-```json
-// 200
-{ "id": 7, "status": "Confirmed", "resolvedAt": "2026-11-23T11:00:00Z", "resolvedByUserId": 1 }
-```
+`200` – atnaujintas pranešimas (`version` padidėjęs, `decision`: `status`, `comment`, `adminUserId`, `decidedAt`).
+
+| Atvejis | Atsakymas |
+|---|---|
+| `status` ne `Confirmed`/`Rejected`; `comment` tuščias ar > 500 simb.; nėra `version` | `422 validation_failed` |
+| Nėra tokio pranešimo | `404 not_found` |
+| `version` pasenusi arba pranešimas jau išnagrinėtas | `409 report_changed`, niekas nepakeičiama |
+| Neprisijungęs / ne `Admin` | `401 unauthorized` / `403 forbidden` |
+
+- `Confirmed`: kainos įrašo būsena tampa `Rejected` (klaidingas). Jo neberodo parduotuvės kainos, paieška, palyginimas ir istorija; vėl rodoma ankstesnė galiojanti kaina. Įrašas netrinamas ir neperrašomas.
+- `Rejected`: kaina nesikeičia.
+- Pranešimas, sprendimas (`ReportDecisions`, vienas pranešimui), kainos būsena ir audito įrašas (`report.confirmed` / `report.rejected`) išsaugomi **vienoje transakcijoje**.
+- Kiti pranešimai apie tą patį kainos įrašą lieka `New` ir nagrinėjami atskirai.
 
 ---
 

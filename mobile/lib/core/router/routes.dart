@@ -33,4 +33,5 @@ abstract final class Routes {
   static const admin = '/account/admin';
   static const adminCatalog = '/account/admin/catalog';
   static const adminReports = '/account/admin/reports';
+  static String adminReport(int reportId) => '/account/admin/reports/$reportId';
 }
