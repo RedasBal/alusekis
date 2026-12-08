@@ -497,6 +497,36 @@ Archyvuotas objektas netrinamas, o jo atkūrimo kol kas nėra. Jis ir toliau už
 | `GET .../history` | istorija išlieka | istorija išlieka |
 | `POST /prices`, `POST /products` | `409 store_archived` | `409 product_archived` |
 
+### ✅ Dublikatų sujungimas (FR-14)
+
+| Metodas ir kelias | Paskirtis |
+|---|---|
+| `GET /api/v1/admin/products/merge-preview?sourceId=&targetId=` | peržiūra patvirtinimui, nieko nekeičia |
+| `POST /api/v1/admin/products/merge` | sujungti produktus |
+| `GET /api/v1/admin/stores/merge-preview?sourceId=&targetId=` | peržiūra |
+| `POST /api/v1/admin/stores/merge` | sujungti parduotuves |
+
+```json
+// peržiūra
+{ "source": { "id": 31, "title": "Alus dublis, 500 ml", "version": 0 }, "target": { "id": 1, "title": "Alus, 500 ml", "version": 2 }, "priceCount": 4 }
+// sujungimo užklausa
+{ "sourceId": 31, "targetId": 1, "sourceVersion": 0, "targetVersion": 2 }
+// 200
+{ "sourceId": 31, "targetId": 1, "movedPrices": 4 }
+```
+
+| Atvejis | Atsakymas |
+|---|---|
+| `sourceId` = `targetId` | `422 merge_same_object` |
+| Nėra ID ar versijų | `422 validation_failed` |
+| Kurio nors objekto nėra | `404 not_found` |
+| Skirtingos produktų talpos | `409 merge_volume_mismatch` |
+| Išliekantis objektas archyvuotas | `409 product_archived` / `store_archived` |
+| Šaltinis jau sujungtas | `409 already_merged` |
+| Pasenusi versija | `409 version_conflict` |
+
+Visi šaltinio kainų įrašai (ir jų pranešimai) pereina išliekančiam objektui, šaltinis archyvuojamas. Įrašas `CatalogMerges`, perkėlimas, archyvavimas ir auditas (`product.merged` / `store.merged`) – **vienoje transakcijoje**. Kainų įrašai lieka nekeičiami: DB leidžia pakeisti tik jų produktą ar parduotuvę ir tik pagal įrašytą sujungimą. Archyvuotą (dar nesujungtą) šaltinį sujungti galima. Parduotuves galima sujungti ir iš skirtingų miestų.
+
 ### Demonstracinis administratorius
 Slaptažodis (12–128 simb.) imamas tik iš konfigūracijos ir nerašomas į kodą ar git:
 ```powershell

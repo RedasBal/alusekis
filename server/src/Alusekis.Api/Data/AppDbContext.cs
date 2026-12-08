@@ -16,6 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<RequestResult> RequestResults => Set<RequestResult>();
     public DbSet<DeletionMarker> DeletionMarkers => Set<DeletionMarker>();
+    public DbSet<CatalogMerge> CatalogMerges => Set<CatalogMerge>();
 
     /// <summary>The only <see cref="PriceEntry"/> column that may change after insert.</summary>
     internal const string MutablePriceEntryProperty = nameof(PriceEntry.Status);
@@ -143,6 +144,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                     "CK_ReportDecisions_Comment",
                     $"length(\"Comment\") BETWEEN 1 AND {DomainLimits.MaxDecisionCommentLength}");
             });
+        });
+
+        modelBuilder.Entity<CatalogMerge>(e =>
+        {
+            e.Property(x => x.EntityType).HasMaxLength(100);
+            // An object can be merged away only once.
+            e.HasIndex(x => new { x.EntityType, x.SourceId }).IsUnique();
+            e.ToTable(t => t.HasCheckConstraint("CK_CatalogMerges_Different", "\"SourceId\" <> \"TargetId\""));
         });
 
         modelBuilder.Entity<AuditEntry>(e =>

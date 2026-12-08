@@ -70,4 +70,6 @@ public static class AuditActions
     public const string ProductCreated = "product.created";
     public const string ProductUpdated = "product.updated";
     public const string ProductArchived = "product.archived";
+    public const string ProductMerged = "product.merged";
+    public const string StoreMerged = "store.merged";
 }

@@ -51,6 +51,11 @@ public static class ErrorCodes
     public const string BrandInvalid = "brand_invalid";
     public const string ProductArchived = "product_archived";
 
+    // Merging duplicates.
+    public const string MergeSameObject = "merge_same_object";
+    public const string MergeVolumeMismatch = "merge_volume_mismatch";
+    public const string AlreadyMerged = "already_merged";
+
     public static string ForStatus(int statusCode) => statusCode switch
     {
         StatusCodes.Status400BadRequest => BadRequest,
