@@ -13,4 +13,7 @@ public static class DomainLimits
 
     /// <summary>Longest comment of a report, in characters.</summary>
     public const int MaxReportCommentLength = 500;
+
+    /// <summary>Longest comment of a report decision, in characters (at least 1).</summary>
+    public const int MaxDecisionCommentLength = 500;
 }

@@ -330,6 +330,8 @@ public static class AuthEndpoints
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ReporterUserId, (long?)null), ct);
         await db.Reports.Where(r => r.ResolvedByUserId == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.ResolvedByUserId, (long?)null), ct);
+        await db.ReportDecisions.Where(d => d.AdminUserId == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.AdminUserId, (long?)null), ct);
         await db.AuditEntries.Where(a => a.ActorUserId == userId)
             .ExecuteUpdateAsync(s => s.SetProperty(a => a.ActorUserId, (long?)null), ct);
 

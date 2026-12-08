@@ -12,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Product> Products => Set<Product>();
     public DbSet<PriceEntry> PriceEntries => Set<PriceEntry>();
     public DbSet<Report> Reports => Set<Report>();
+    public DbSet<ReportDecision> ReportDecisions => Set<ReportDecision>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
     public DbSet<RequestResult> RequestResults => Set<RequestResult>();
     public DbSet<DeletionMarker> DeletionMarkers => Set<DeletionMarker>();
@@ -119,6 +120,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             {
                 t.HasCheckConstraint("CK_Reports_Reason", EnumCheck<ReportReason>(nameof(Report.Reason)));
                 t.HasCheckConstraint("CK_Reports_Status", EnumCheck<ReportStatus>(nameof(Report.Status)));
+            });
+        });
+
+        modelBuilder.Entity<ReportDecision>(e =>
+        {
+            e.Property(x => x.Comment).HasMaxLength(DomainLimits.MaxDecisionCommentLength);
+            // One report, one final decision.
+            e.HasIndex(x => x.ReportId).IsUnique();
+            e.HasOne(x => x.Report).WithOne(x => x.Decision)
+                .HasForeignKey<ReportDecision>(x => x.ReportId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Admin).WithMany()
+                .HasForeignKey(x => x.AdminUserId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint(
+                    "CK_ReportDecisions_Status",
+                    $"\"Status\" IN ({(int)ReportStatus.Confirmed}, {(int)ReportStatus.Rejected})");
+                t.HasCheckConstraint(
+                    "CK_ReportDecisions_Comment",
+                    $"length(\"Comment\") BETWEEN 1 AND {DomainLimits.MaxDecisionCommentLength}");
             });
         });
 

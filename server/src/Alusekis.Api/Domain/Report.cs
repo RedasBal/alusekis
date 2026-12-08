@@ -33,4 +33,7 @@ public class Report
     /// cannot both decide the same report. Starts at 0 and is not used when creating.
     /// </summary>
     public long Version { get; set; }
+
+    /// <summary>Null while the report is <see cref="ReportStatus.New"/>.</summary>
+    public ReportDecision? Decision { get; set; }
 }
