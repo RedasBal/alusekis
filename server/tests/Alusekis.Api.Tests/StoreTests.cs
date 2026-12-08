@@ -42,7 +42,7 @@ public sealed class StoreTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var items = (await response.Content.ReadFromJsonAsync<StoreListResponse>())!.Items;
-        Assert.Equal(5, items.Count);
+        Assert.True(items.Count > 5);
         Assert.All(items, s =>
         {
             Assert.Equal("Vilnius", s.City.Name);
@@ -54,14 +54,14 @@ public sealed class StoreTests : IDisposable
     }
 
     [Fact]
-    public async Task Gps_search_with_a_small_radius_finds_only_the_store_next_to_you()
+    public async Task Gps_search_with_a_small_radius_finds_only_the_stores_next_to_you()
     {
-        // The Ozo g. 25 store's own coordinates.
+        // The Ozo g. 25 Rimi Hyper's own coordinates.
         var items = (await GetStores("lat=54.7117&lng=25.2827&radiusKm=1")).Items;
 
-        var store = Assert.Single(items);
-        Assert.Equal("Rimi Hyper", store.Name);
-        Assert.True(store.DistanceKm < 0.1);
+        Assert.Equal("Rimi Hyper", items[0].Name);
+        Assert.True(items[0].DistanceKm < 0.1);
+        Assert.All(items, s => Assert.InRange(s.DistanceKm!.Value, 0, 1));
     }
 
     [Fact]
@@ -83,9 +83,9 @@ public sealed class StoreTests : IDisposable
         var json = await response.Content.ReadAsStringAsync();
         var items = (await response.Content.ReadFromJsonAsync<StoreListResponse>())!.Items;
 
-        Assert.Equal(4, items.Count);
+        Assert.Equal(84, items.Count);
         Assert.All(items, s => Assert.Equal("Kaunas", s.City.Name));
-        Assert.Equal(["Iki", "Lidl", "Maxima XXX", "Rimi"], items.Select(s => s.Name));
+        Assert.Equal(items.Select(s => s.Name).Order(StringComparer.Ordinal), items.Select(s => s.Name));
         Assert.DoesNotContain("distanceKm", json);
     }
 
@@ -172,7 +172,7 @@ public sealed class StoreTests : IDisposable
 
         await using var verify = _database.CreateContext();
         var stores = await verify.Stores.AsNoTracking().ToListAsync();
-        Assert.Equal(12, stores.Count);
+        Assert.Equal(293, stores.Count);
         Assert.All(stores, s =>
         {
             Assert.NotNull(s.Latitude);

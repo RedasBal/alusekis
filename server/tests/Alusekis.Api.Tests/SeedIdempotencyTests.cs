@@ -19,7 +19,7 @@ public sealed class SeedIdempotencyTests : IDisposable
         var secondRun = await SeedAsync();
         var afterSecond = await CountRowsAsync();
 
-        Assert.Equal(new RowCounts(Users: 1, Cities: 3, Stores: 12, Products: 30, Prices: 60), afterFirst);
+        Assert.Equal(new RowCounts(Users: 1, Cities: 3, Stores: 293, Products: 30, Prices: 60), afterFirst);
         Assert.Equal(afterFirst, afterSecond);
         Assert.Equal(firstRun.Total, afterFirst.Total);
         Assert.Equal(0, secondRun.Total);
