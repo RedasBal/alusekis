@@ -33,7 +33,11 @@ public static class SeedData
         new("Klaipėda", "Maxima XX", "Taikos pr. 61", 55.6835, 21.1578),
         new("Klaipėda", "Rimi", "Liepojos g. 10", 55.7100, 21.1230),
         new("Klaipėda", "Norfa", "Šilutės pl. 35", 55.6810, 21.1740),
+        .. OsmStores.All,
     ];
+
+    /// <summary>Only the first, hand-written stores get demo prices, so growing the list never moves them.</summary>
+    private const int PricedStoreCount = 12;
 
     public static readonly IReadOnlyList<SeedProduct> Products =
     [
@@ -82,9 +86,9 @@ public static class SeedData
 
         for (var p = 0; p < Products.Count; p++)
         {
-            var first = (p * 5) % Stores.Count;
-            var second = (p * 5 + 7) % Stores.Count;
-            var third = (p * 5 + 2) % Stores.Count;
+            var first = (p * 5) % PricedStoreCount;
+            var second = (p * 5 + 7) % PricedStoreCount;
+            var third = (p * 5 + 2) % PricedStoreCount;
 
             int[] storeIndexes = p switch
             {
