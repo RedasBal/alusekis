@@ -60,6 +60,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.Property(x => x.Name).HasMaxLength(150);
             e.Property(x => x.Address).HasMaxLength(250);
+            e.Property(x => x.Version).IsConcurrencyToken();
             e.HasIndex(x => new { x.CityId, x.Name, x.Address }).IsUnique();
             // Serves the bounding-box pre-filter of the nearby search.
             e.HasIndex(x => new { x.Latitude, x.Longitude });

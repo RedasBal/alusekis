@@ -106,6 +106,9 @@ public static class PriceEndpoints
                 return Error(http, StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Product not found.");
             case PriceCreationStatus.StoreNotFound:
                 return Error(http, StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Store not found.");
+            case PriceCreationStatus.StoreArchived:
+                return Error(http, StatusCodes.Status409Conflict, ErrorCodes.StoreArchived,
+                    "The store is archived and takes no new prices.");
             case PriceCreationStatus.LargeChangeNotConfirmed:
                 // Not stored: the client may send the same key again with confirmLargeChange=true.
                 return Results.Json(

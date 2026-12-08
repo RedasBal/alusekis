@@ -126,6 +126,10 @@ public static class ProductCreation
                     return PriceInvalid(http); // rolled back, the product is not kept
                 case PriceCreationStatus.StoreNotFound:
                     return NotFound(http, "Store not found.");
+                case PriceCreationStatus.StoreArchived:
+                    return ErrorResponses.Result(
+                        http, StatusCodes.Status409Conflict, ErrorCodes.StoreArchived,
+                        "The store is archived and takes no new prices."); // the product is not kept
                 default:
                     throw new InvalidOperationException(
                         $"Unexpected price creation result {priceResult.Status} for a brand new product.");

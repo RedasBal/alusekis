@@ -19,6 +19,7 @@ public enum PriceCreationStatus
     InvalidPrice,
     ProductNotFound,
     StoreNotFound,
+    StoreArchived,
 
     /// <summary>More than 50 % away from the previous valid price and not confirmed.</summary>
     LargeChangeNotConfirmed,
@@ -69,9 +70,18 @@ public sealed class PriceService(AppDbContext db, TimeProvider clock) : IPriceSe
             return new PriceCreationResult(PriceCreationStatus.ProductNotFound);
         }
 
-        if (!await db.Stores.AnyAsync(s => s.Id == command.StoreId, ct))
+        var store = await db.Stores.AsNoTracking()
+            .Where(s => s.Id == command.StoreId)
+            .Select(s => new { s.ArchivedAt })
+            .FirstOrDefaultAsync(ct);
+        if (store is null)
         {
             return new PriceCreationResult(PriceCreationStatus.StoreNotFound);
+        }
+
+        if (store.ArchivedAt is not null)
+        {
+            return new PriceCreationResult(PriceCreationStatus.StoreArchived);
         }
 
         // The previous valid price of this pair: newest approved entry (ObservedAt DESC, Id DESC).

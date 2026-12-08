@@ -1,5 +1,6 @@
 using Alusekis.Api.Auth;
 using Alusekis.Api.Reports;
+using Alusekis.Api.Stores;
 
 namespace Alusekis.Api.Admin;
 
@@ -20,6 +21,7 @@ public static class AdminEndpoints
 
         admin.MapGet("/status", () => Results.Ok(new AdminStatusResponse("ok")));
         admin.MapAdminReports();
+        admin.MapAdminStores();
 
         return v1;
     }
