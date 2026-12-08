@@ -35,6 +35,9 @@ public static class ErrorCodes
     // Product creation.
     public const string ProductExists = "product_exists";
 
+    // Report decisions.
+    public const string ReportChanged = "report_changed";
+
     public static string ForStatus(int statusCode) => statusCode switch
     {
         StatusCodes.Status400BadRequest => BadRequest,

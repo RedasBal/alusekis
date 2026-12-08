@@ -1,10 +1,18 @@
+using System.Text.Json;
 using Alusekis.Api.Api;
+using Alusekis.Api.Auth;
 using Alusekis.Api.Data;
 using Alusekis.Api.Domain;
+using Alusekis.Api.Prices;
 using Alusekis.Api.Stores;
 using Microsoft.EntityFrameworkCore;
 
 namespace Alusekis.Api.Reports;
+
+/// <param name="Status">"Confirmed" (the price is wrong) or "Rejected".</param>
+/// <param name="Comment">Required, 1-500 characters after trimming.</param>
+/// <param name="Version">The report's version as the administrator saw it.</param>
+public sealed record DecideReportRequest(string? Status, string? Comment, long? Version);
 
 public sealed record ReportedPriceDto(long PriceEntryId, int PriceCents, DateTime ObservedAt, PriceStatus Status);
 
@@ -41,6 +49,7 @@ public static class AdminReportEndpoints
     {
         admin.MapGet("/reports", List);
         admin.MapGet("/reports/{reportId:long}", Get);
+        admin.MapPost("/reports/{reportId:long}/decision", Decide);
         return admin;
     }
 
@@ -95,6 +104,105 @@ public static class AdminReportEndpoints
             ? ErrorResponses.Result(http, StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Report not found.")
             : Results.Ok(report);
     }
+
+    /// <summary>
+    /// The one final decision on a report. Report, decision, price status and audit entry are
+    /// stored in one transaction. Confirming marks the price entry as wrong
+    /// (<see cref="PriceStatus.Rejected"/>), so every "valid price" query skips it; the row itself
+    /// stays. Rejecting leaves the price as it is.
+    /// </summary>
+    private static async Task<IResult> Decide(
+        long reportId,
+        DecideReportRequest request,
+        HttpContext http,
+        AppDbContext db,
+        TimeProvider clock,
+        CancellationToken ct)
+    {
+        // ---- input (nothing is written when it is wrong) ----
+        if (request.Status is null
+            || !TryParseStatus(request.Status, out var outcome)
+            || outcome == ReportStatus.New)
+        {
+            return Invalid(http, $"status must be {ReportStatus.Confirmed} or {ReportStatus.Rejected}.");
+        }
+
+        var comment = request.Comment?.Trim();
+        if (string.IsNullOrEmpty(comment) || comment.Length > DomainLimits.MaxDecisionCommentLength)
+        {
+            return Invalid(http, $"comment is required (1-{DomainLimits.MaxDecisionCommentLength} characters).");
+        }
+
+        if (request.Version is not { } version)
+        {
+            return Invalid(http, "version is required.");
+        }
+
+        var adminId = http.User.GetUserId();
+        var now = clock.GetUtcNow().UtcDateTime;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+
+        var report = await db.Reports.Include(r => r.PriceEntry).FirstOrDefaultAsync(r => r.Id == reportId, ct);
+        if (report is null)
+        {
+            return ErrorResponses.Result(
+                http, StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Report not found.");
+        }
+
+        if (report.Version != version || report.Status != ReportStatus.New)
+        {
+            return Changed(http);
+        }
+
+        report.Status = outcome;
+        report.ResolvedAt = now;
+        report.ResolvedByUserId = adminId;
+        report.Version++; // the concurrency token: a parallel decision on the old version fails
+
+        if (outcome == ReportStatus.Confirmed)
+        {
+            report.PriceEntry.Status = PriceStatus.Rejected; // the only column that may change
+        }
+
+        db.ReportDecisions.Add(new ReportDecision
+        {
+            ReportId = report.Id,
+            Status = outcome,
+            Comment = comment,
+            AdminUserId = adminId,
+            DecidedAt = now,
+        });
+        db.AuditEntries.Add(new AuditEntry
+        {
+            ActorUserId = adminId,
+            Action = outcome == ReportStatus.Confirmed ? AuditActions.ReportConfirmed : AuditActions.ReportRejected,
+            EntityType = nameof(Report),
+            EntityId = report.Id,
+            DetailsJson = JsonSerializer.Serialize(new { priceEntryId = report.PriceEntryId }),
+            CreatedAt = now,
+        });
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+        catch (DbUpdateException ex)
+            when (ex is DbUpdateConcurrencyException || PriceEndpoints.IsUniqueViolation(ex))
+        {
+            return Changed(http); // someone else decided first; disposing the transaction rolls back
+        }
+
+        var updated = await Project(db.Reports.AsNoTracking().Where(r => r.Id == reportId)).FirstAsync(ct);
+        return Results.Ok(updated);
+    }
+
+    private static IResult Changed(HttpContext http) =>
+        ErrorResponses.Result(
+            http,
+            StatusCodes.Status409Conflict,
+            ErrorCodes.ReportChanged,
+            "The report has changed or is already decided. Reload it.");
 
     /// <summary>One SQL statement: no per-report round trips.</summary>
     private static IQueryable<AdminReportDto> Project(IQueryable<Report> reports) =>
