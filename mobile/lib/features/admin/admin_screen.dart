@@ -6,12 +6,11 @@ import '../../core/auth/auth_controller.dart';
 import '../../core/router/routes.dart';
 import '../../shared/widgets/app_scaffold.dart';
 import '../../shared/widgets/placeholder_body.dart';
+import '../admin_catalog/catalog_models.dart';
 
 /// Shown instead of an administrator screen to anyone else.
 const String adminOnlyMessage =
     'Šis skyrius skirtas tik administratoriui. Prisijunkite administratoriaus paskyra.';
-
-const String adminCatalogEmptyMessage = 'Katalogo tvarkymas dar neparuoštas.';
 
 /// "Administravimas": the entry to the catalog and the reports.
 class AdminScreen extends StatelessWidget {
@@ -45,14 +44,30 @@ class AdminScreen extends StatelessWidget {
   }
 }
 
+/// "Katalogas": stores and products.
 class AdminCatalogScreen extends StatelessWidget {
   const AdminCatalogScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const AppScaffold(
+  Widget build(BuildContext context) => AppScaffold(
         title: 'Katalogas',
         body: AdminOnly(
-          child: PlaceholderBody(icon: Icons.inventory_2_outlined, text: adminCatalogEmptyMessage),
+          child: ListView(
+            children: [
+              for (final kind in CatalogKind.values)
+                ListTile(
+                  minTileHeight: 56,
+                  leading: Icon(
+                    kind == CatalogKind.stores
+                        ? Icons.storefront_outlined
+                        : Icons.local_drink_outlined,
+                  ),
+                  title: Text(kind.title),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(Routes.adminList(kind.name)),
+                ),
+            ],
+          ),
         ),
       );
 }

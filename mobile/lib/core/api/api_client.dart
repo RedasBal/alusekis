@@ -109,6 +109,19 @@ class ApiClient {
         ),
       );
 
+  Future<dynamic> put(
+    String path, {
+    Object? body,
+    CancelToken? cancelToken,
+  }) =>
+      _send(
+        () => _dio.put<dynamic>(
+          '$apiPrefix$path',
+          data: body,
+          cancelToken: cancelToken,
+        ),
+      );
+
   Future<dynamic> delete(
     String path, {
     Object? body,

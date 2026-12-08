@@ -49,6 +49,13 @@ const Map<String, String> _messagesByCode = {
 
   // Pranešimų nagrinėjimas.
   'report_changed': 'Pranešimas jau pakeistas. Atnaujinkite jį.',
+
+  // Katalogas.
+  'store_archived':
+      'Ši parduotuvė archyvuota, naujų kainų pateikti negalima. Pasirinkite kitą parduotuvę.',
+  'product_archived':
+      'Šis produktas archyvuotas, jo kainų pateikti ar jo pridėti negalima. Pasirinkite kitą produktą.',
+  'version_conflict': 'Įrašas jau pakeistas. Atnaujinkite jį.',
 };
 
 /// Picks a message by the server error [code]; falls back to the HTTP

@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/account/account_screen.dart';
 import '../../features/admin/admin_screen.dart';
+import '../../features/admin_catalog/catalog_form_screen.dart';
+import '../../features/admin_catalog/catalog_list_screen.dart';
+import '../../features/admin_catalog/catalog_models.dart';
 import '../../features/admin_reports/admin_report_screen.dart';
 import '../../features/admin_reports/admin_reports_screen.dart';
 import '../../features/add_product/add_product_models.dart';
@@ -98,6 +101,30 @@ GoRouter buildRouter() => GoRouter(
                         GoRoute(
                           path: 'catalog',
                           builder: (context, state) => const AdminCatalogScreen(),
+                          routes: [
+                            for (final kind in CatalogKind.values)
+                              GoRoute(
+                                path: kind.name,
+                                builder: (context, state) => CatalogListScreen(kind: kind),
+                                routes: [
+                                  GoRoute(
+                                    path: 'new',
+                                    builder: (context, state) => CatalogFormScreen(kind: kind),
+                                  ),
+                                  GoRoute(
+                                    path: ':itemId',
+                                    redirect: (context, state) =>
+                                        int.tryParse(state.pathParameters['itemId'] ?? '') == null
+                                            ? Routes.adminList(kind.name)
+                                            : null,
+                                    builder: (context, state) => CatalogFormScreen(
+                                      kind: kind,
+                                      itemId: int.parse(state.pathParameters['itemId']!),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
                         ),
                         GoRoute(
                           path: 'reports',

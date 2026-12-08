@@ -32,6 +32,11 @@ abstract final class Routes {
   /// "Administravimas" and its two sections; shown to administrators only.
   static const admin = '/account/admin';
   static const adminCatalog = '/account/admin/catalog';
+
+  /// [kind] is "stores" or "products".
+  static String adminList(String kind) => '$adminCatalog/$kind';
+  static String adminNewItem(String kind) => '$adminCatalog/$kind/new';
+  static String adminItem(String kind, int id) => '$adminCatalog/$kind/$id';
   static const adminReports = '/account/admin/reports';
   static String adminReport(int reportId) => '/account/admin/reports/$reportId';
 }
