@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/account/account_screen.dart';
 import '../../features/admin/admin_screen.dart';
+import '../../features/admin_reports/admin_report_screen.dart';
+import '../../features/admin_reports/admin_reports_screen.dart';
 import '../../features/add_product/add_product_models.dart';
 import '../../features/add_product/add_product_screen.dart';
 import '../../features/compare/compare_screen.dart';
@@ -100,6 +102,18 @@ GoRouter buildRouter() => GoRouter(
                         GoRoute(
                           path: 'reports',
                           builder: (context, state) => const AdminReportsScreen(),
+                          routes: [
+                            GoRoute(
+                              path: ':reportId',
+                              redirect: (context, state) =>
+                                  int.tryParse(state.pathParameters['reportId'] ?? '') == null
+                                      ? Routes.adminReports
+                                      : null,
+                              builder: (context, state) => AdminReportScreen(
+                                reportId: int.parse(state.pathParameters['reportId']!),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),

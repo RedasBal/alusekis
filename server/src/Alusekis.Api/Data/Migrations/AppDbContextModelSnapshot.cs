@@ -248,6 +248,44 @@ namespace Alusekis.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Alusekis.Api.Domain.ReportDecision", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("AdminUserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("DecidedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ReportId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdminUserId");
+
+                    b.HasIndex("ReportId")
+                        .IsUnique();
+
+                    b.ToTable("ReportDecisions", t =>
+                        {
+                            t.HasCheckConstraint("CK_ReportDecisions_Comment", "length(\"Comment\") BETWEEN 1 AND 500");
+
+                            t.HasCheckConstraint("CK_ReportDecisions_Status", "\"Status\" IN (1, 2)");
+                        });
+                });
+
             modelBuilder.Entity("Alusekis.Api.Domain.RequestResult", b =>
                 {
                     b.Property<long>("Id")
@@ -486,6 +524,24 @@ namespace Alusekis.Api.Data.Migrations
                     b.Navigation("ResolvedBy");
                 });
 
+            modelBuilder.Entity("Alusekis.Api.Domain.ReportDecision", b =>
+                {
+                    b.HasOne("Alusekis.Api.Domain.User", "Admin")
+                        .WithMany()
+                        .HasForeignKey("AdminUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Alusekis.Api.Domain.Report", "Report")
+                        .WithOne("Decision")
+                        .HasForeignKey("Alusekis.Api.Domain.ReportDecision", "ReportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Admin");
+
+                    b.Navigation("Report");
+                });
+
             modelBuilder.Entity("Alusekis.Api.Domain.RequestResult", b =>
                 {
                     b.HasOne("Alusekis.Api.Domain.User", "User")
@@ -527,6 +583,11 @@ namespace Alusekis.Api.Data.Migrations
             modelBuilder.Entity("Alusekis.Api.Domain.Product", b =>
                 {
                     b.Navigation("PriceEntries");
+                });
+
+            modelBuilder.Entity("Alusekis.Api.Domain.Report", b =>
+                {
+                    b.Navigation("Decision");
                 });
 
             modelBuilder.Entity("Alusekis.Api.Domain.Store", b =>

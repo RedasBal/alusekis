@@ -46,6 +46,9 @@ const Map<String, String> _messagesByCode = {
 
   // Produkto pridėjimas.
   'product_exists': 'Toks produktas jau yra.',
+
+  // Pranešimų nagrinėjimas.
+  'report_changed': 'Pranešimas jau pakeistas. Atnaujinkite jį.',
 };
 
 /// Picks a message by the server error [code]; falls back to the HTTP

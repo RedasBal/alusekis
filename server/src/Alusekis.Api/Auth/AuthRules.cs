@@ -62,4 +62,6 @@ public static class AuditActions
     public const string AccountRegistered = "account.registered";
     public const string AccountDeleted = "account.deleted";
     public const string AdminCreated = "account.admin_created";
+    public const string ReportConfirmed = "report.confirmed";
+    public const string ReportRejected = "report.rejected";
 }

@@ -1,4 +1,5 @@
 using Alusekis.Api.Auth;
+using Alusekis.Api.Reports;
 
 namespace Alusekis.Api.Admin;
 
@@ -18,6 +19,7 @@ public static class AdminEndpoints
         var admin = v1.MapGroup(Prefix).RequireAuthorization(Policies.Admin);
 
         admin.MapGet("/status", () => Results.Ok(new AdminStatusResponse("ok")));
+        admin.MapAdminReports();
 
         return v1;
     }

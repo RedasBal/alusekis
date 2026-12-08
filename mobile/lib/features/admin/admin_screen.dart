@@ -12,7 +12,6 @@ const String adminOnlyMessage =
     'Šis skyrius skirtas tik administratoriui. Prisijunkite administratoriaus paskyra.';
 
 const String adminCatalogEmptyMessage = 'Katalogo tvarkymas dar neparuoštas.';
-const String adminReportsEmptyMessage = 'Pranešimų nagrinėjimas dar neparuoštas.';
 
 /// "Administravimas": the entry to the catalog and the reports.
 class AdminScreen extends StatelessWidget {
@@ -22,7 +21,7 @@ class AdminScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppScaffold(
       title: 'Administravimas',
-      body: _AdminOnly(
+      body: AdminOnly(
         child: ListView(
           children: [
             ListTile(
@@ -52,28 +51,16 @@ class AdminCatalogScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AppScaffold(
         title: 'Katalogas',
-        body: _AdminOnly(
+        body: AdminOnly(
           child: PlaceholderBody(icon: Icons.inventory_2_outlined, text: adminCatalogEmptyMessage),
-        ),
-      );
-}
-
-class AdminReportsScreen extends StatelessWidget {
-  const AdminReportsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => const AppScaffold(
-        title: 'Pranešimai',
-        body: _AdminOnly(
-          child: PlaceholderBody(icon: Icons.flag_outlined, text: adminReportsEmptyMessage),
         ),
       );
 }
 
 /// Hides [child] as soon as the account is not an administrator (e.g. after
 /// sign-out). This is not the protection of the data; the server is.
-class _AdminOnly extends ConsumerWidget {
-  const _AdminOnly({required this.child});
+class AdminOnly extends ConsumerWidget {
+  const AdminOnly({super.key, required this.child});
 
   final Widget child;
 
