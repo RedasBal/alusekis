@@ -11,6 +11,7 @@ import '../age_gate/age_gate_host.dart';
 import '../settings/settings_controller.dart';
 import 'location_service.dart';
 import 'map_provider.dart';
+import 'store_filter_view.dart';
 import 'store_models.dart';
 import 'store_repository.dart';
 import 'stores_controller.dart';
@@ -36,28 +37,61 @@ class _StoresBody extends ConsumerWidget {
     final controller = ref.read(storesControllerProvider.notifier);
     final inLocationMode = state.mode == StoreSearchMode.location;
 
-    return Column(
-      children: [
-        const _Controls(),
-        const Divider(height: 1),
-        Expanded(
-          child: AsyncStateView<List<StoreItem>>(
-            state: state.result,
-            onRetry: controller.reload,
-            emptyMessage: inLocationMode
-                ? 'Parduotuvių šiame spindulyje nerasta.'
-                : 'Parduotuvių šiame mieste nerasta.',
-            builder: (context, stores) => state.showMap
-                ? ref.watch(mapProviderProvider).build(
-                      context,
-                      stores: stores,
-                      origin: state.origin,
-                      onStoreTap: (store) => showStoreSheet(context, store),
-                    )
-                : _StoreList(stores: stores),
+    // The controls take what they need, but never more than 40 % of the screen,
+    // so the map stays usable on small phones (they scroll instead). The
+    // map/list switch is outside them and always visible.
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
+            child: const SingleChildScrollView(child: _Controls()),
           ),
-        ),
-      ],
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: SegmentedButton<bool>(
+              style: SegmentedButton.styleFrom(
+                minimumSize: const Size(minTapTarget, minTapTarget),
+              ),
+              segments: const [
+                ButtonSegment(
+                  value: true,
+                  icon: Icon(Icons.map_outlined),
+                  label: Text('Žemėlapis'),
+                ),
+                ButtonSegment(
+                  value: false,
+                  icon: Icon(Icons.list),
+                  label: Text('Sąrašas'),
+                ),
+              ],
+              selected: {state.showMap},
+              onSelectionChanged: (selection) => controller.setShowMap(selection.single),
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: AsyncStateView<List<StoreItem>>(
+              state: state.result,
+              onRetry: controller.reload,
+              emptyMessage: inLocationMode
+                  ? 'Parduotuvių šiame spindulyje nerasta.'
+                  : 'Parduotuvių šiame mieste nerasta.',
+              builder: (context, stores) => FilteredStores(
+                stores: stores,
+                builder: (visible) => state.showMap
+                    ? ref.watch(mapProviderProvider).build(
+                          context,
+                          stores: visible,
+                          origin: state.origin,
+                          onStoreTap: (store) => showStoreSheet(context, store),
+                        )
+                    : _StoreList(stores: visible),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -145,26 +179,6 @@ class _Controls extends ConsumerWidget {
               ),
             ),
           ],
-          const SizedBox(height: 8),
-          SegmentedButton<bool>(
-            style: SegmentedButton.styleFrom(
-              minimumSize: const Size(minTapTarget, minTapTarget),
-            ),
-            segments: const [
-              ButtonSegment(
-                value: true,
-                icon: Icon(Icons.map_outlined),
-                label: Text('Žemėlapis'),
-              ),
-              ButtonSegment(
-                value: false,
-                icon: Icon(Icons.list),
-                label: Text('Sąrašas'),
-              ),
-            ],
-            selected: {state.showMap},
-            onSelectionChanged: (selection) => controller.setShowMap(selection.single),
-          ),
         ],
       ),
     );
