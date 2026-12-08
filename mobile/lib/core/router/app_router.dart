@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/account/account_screen.dart';
+import '../../features/admin/admin_screen.dart';
 import '../../features/add_product/add_product_models.dart';
 import '../../features/add_product/add_product_screen.dart';
 import '../../features/compare/compare_screen.dart';
@@ -87,6 +88,20 @@ GoRouter buildRouter() => GoRouter(
                     GoRoute(
                       path: 'reset-password',
                       builder: (context, state) => const ResetPasswordScreen(),
+                    ),
+                    GoRoute(
+                      path: 'admin',
+                      builder: (context, state) => const AdminScreen(),
+                      routes: [
+                        GoRoute(
+                          path: 'catalog',
+                          builder: (context, state) => const AdminCatalogScreen(),
+                        ),
+                        GoRoute(
+                          path: 'reports',
+                          builder: (context, state) => const AdminReportsScreen(),
+                        ),
+                      ],
                     ),
                   ],
                 ),

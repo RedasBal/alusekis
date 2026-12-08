@@ -28,4 +28,9 @@ abstract final class Routes {
   static const register = '/account/register';
   static const forgotPassword = '/account/forgot-password';
   static const resetPassword = '/account/reset-password';
+
+  /// "Administravimas" and its two sections; shown to administrators only.
+  static const admin = '/account/admin';
+  static const adminCatalog = '/account/admin/catalog';
+  static const adminReports = '/account/admin/reports';
 }

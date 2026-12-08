@@ -53,6 +53,14 @@ class AccountScreen extends ConsumerWidget {
               onTap: () => context.push(Routes.forgotPassword),
             ),
           ],
+          if (user != null && user.isAdmin)
+            ListTile(
+              minTileHeight: 56,
+              leading: const Icon(Icons.admin_panel_settings_outlined),
+              title: const Text('Administravimas'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push(Routes.admin),
+            ),
           ListTile(
             minTileHeight: 56,
             leading: const Icon(Icons.settings_outlined),

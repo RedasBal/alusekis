@@ -11,6 +11,7 @@ builder.Services.AddAlusekisApi();
 builder.Services.AddAlusekisAuth(builder.Configuration);
 builder.Services.AddAlusekisHealthChecks();
 builder.Services.AddScoped<DataSeeder>();
+builder.Services.AddScoped<DemoAdminSeeder>();
 
 var app = builder.Build();
 
@@ -18,6 +19,12 @@ var app = builder.Build();
 if (SeedCommand.IsRequested(args))
 {
     return await SeedCommand.RunAsync(app.Services);
+}
+
+// CLI mode: `dotnet run -- seed-admin` creates the demonstration administrator and exits.
+if (SeedAdminCommand.IsRequested(args))
+{
+    return await SeedAdminCommand.RunAsync(app.Services, app.Configuration);
 }
 
 // Fails fast with a clear message if a required setting is missing.

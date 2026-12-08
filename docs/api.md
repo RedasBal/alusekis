@@ -357,7 +357,7 @@ Pranešimas apie abejotiną kainą (FR-12). Kaina **nekeičiama ir neslėpiama**
 | Tas pats raktas su tuo pačiu turiniu | pirminis atsakymas, `Idempotency-Replayed: true` |
 | Tas pats raktas su kitu turiniu | `409 idempotency_key_reused` |
 
-### 🕓 `GET /api/v1/reports?status=New&limit=50` (Admin)
+### 🕓 `GET /api/v1/admin/reports?status=New&limit=50` (Admin)
 ```json
 {
   "items": [
@@ -374,7 +374,7 @@ Pranešimas apie abejotiną kainą (FR-12). Kaina **nekeičiama ir neslėpiama**
 }
 ```
 
-### `PATCH /api/v1/reports/{reportId}` (Admin)
+### 🕓 `PATCH /api/v1/admin/reports/{reportId}` (Admin)
 ```json
 // užklausa
 { "status": "Confirmed" }
@@ -383,6 +383,27 @@ Pranešimas apie abejotiną kainą (FR-12). Kaina **nekeičiama ir neslėpiama**
 // 200
 { "id": 7, "status": "Confirmed", "resolvedAt": "2026-11-23T11:00:00Z", "resolvedByUserId": 1 }
 ```
+
+---
+
+## Administravimas
+
+Visi `/api/v1/admin/...` maršrutai skirti tik `Admin`: neprisijungęs gauna `401 unauthorized`, bet kuri kita rolė – `403 forbidden`. Rolė imama iš paskyros DB kiekvienoje užklausoje, ne iš kliento.
+
+### ✅ `GET /api/v1/admin/status`
+```json
+{ "status": "ok" }
+```
+
+### Demonstracinis administratorius
+Slaptažodis (12–128 simb.) imamas tik iš konfigūracijos ir nerašomas į kodą ar git:
+```powershell
+cd server
+$env:DemoAdmin__Password = Read-Host "Admin slaptažodis"
+dotnet run --project src/Alusekis.Api -- seed-admin
+Remove-Item Env:DemoAdmin__Password
+```
+El. paštas – `admin@alusekis.local`, keičiamas per `DemoAdmin__Email`. Pakartotinis paleidimas nieko nekeičia (nė slaptažodžio). Jei tuo adresu jau yra paprasta paskyra, ji nepaaukštinama – komanda baigiasi klaida.
 
 ---
 

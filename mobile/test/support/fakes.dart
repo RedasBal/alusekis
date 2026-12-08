@@ -111,8 +111,8 @@ Map<String, Object> authResponse({
       'expiresAt': '2026-11-23T12:30:00Z',
     };
 
-Map<String, Object> meResponse({String email = 'jonas@example.lt'}) =>
-    {'id': 2, 'email': email, 'displayName': 'jonas', 'role': 'User'};
+Map<String, Object> meResponse({String email = 'jonas@example.lt', String role = 'User'}) =>
+    {'id': 2, 'email': email, 'displayName': 'jonas', 'role': role};
 
 // ---- stores ----
 
