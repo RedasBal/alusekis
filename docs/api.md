@@ -334,19 +334,30 @@ Nesėkmingi atsakymai nesaugomi, todėl po `409 large_price_change` tas pats rak
 
 ---
 
-## Pranešimai apie klaidas 🕓
+## Pranešimai apie klaidas (NI-10: pateikimas ✅, nagrinėjimas 🕓)
 
-### `POST /api/v1/reports` (prisijungus)
+### ✅ `POST /api/v1/reports` (prisijungus: `User` arba `Admin`)
+Pranešimas apie abejotiną kainą (FR-12). Kaina **nekeičiama ir neslėpiama**. Būsena (`New`), pranešėjas (prisijungęs vartotojas) ir laikas (serverio, UTC) nustatomi serveryje; kliento atsiųsti tokie laukai ignoruojami.
 ```json
-// užklausa (+ Idempotency-Key)
-{ "priceEntryId": 41, "reason": "OutdatedData", "comment": "Kaina jau 1,69 €" }
+// užklausa
+{ "priceEntryId": 41, "reason": "OutdatedData", "comment": "Kaina jau 1,69 €", "idempotencyKey": "2b1f0c3e-..." }
 ```
 ```json
 // 201
-{ "id": 7, "priceEntryId": 41, "reason": "OutdatedData", "status": "New", "submittedAt": "2026-11-23T09:10:00Z" }
+{ "reportId": 7, "status": "New", "submittedAt": "2026-11-23T09:10:00Z" }
 ```
 
-### `GET /api/v1/reports?status=New&limit=50` (Admin)
+| Atvejis | Atsakymas |
+|---|---|
+| `reason` ne `WrongPrice`/`DifferentProduct`/`OutdatedData`/`Other` | `422 validation_failed` |
+| `comment` ilgesnis nei 500 simb. (apkarpius tarpus) arba tuščias, kai `reason` = `Other` | `422 validation_failed` |
+| nėra `priceEntryId`; `idempotencyKey` nėra, tuščias ar > 100 simb. | `422 validation_failed` |
+| Toks kainos įrašas neegzistuoja | `404 not_found` |
+| Neprisijungęs / rolė `Guest` | `401 unauthorized` / `403 forbidden` |
+| Tas pats raktas su tuo pačiu turiniu | pirminis atsakymas, `Idempotency-Replayed: true` |
+| Tas pats raktas su kitu turiniu | `409 idempotency_key_reused` |
+
+### 🕓 `GET /api/v1/reports?status=New&limit=50` (Admin)
 ```json
 {
   "items": [

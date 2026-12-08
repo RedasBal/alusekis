@@ -8,6 +8,15 @@ import '../submit_price/submit_price_models.dart';
 import 'report_models.dart';
 import 'report_repository.dart';
 
+/// Failures worded for this form: what went wrong and what to do about it.
+const String reportNoConnectionMessage =
+    'Nepavyko pateikti: nėra ryšio su serveriu. Pranešimas nepateiktas. '
+    'Patikrinkite ryšį ir bandykite dar kartą.';
+const String reportPriceGoneMessage =
+    'Nepavyko pateikti: šio kainos įrašo nebėra. Grįžkite ir atnaujinkite kainų sąrašą.';
+const String reportForbiddenMessage =
+    'Nepavyko pateikti: ši paskyra negali teikti pranešimų. Prisijunkite kita paskyra.';
+
 enum ReportPhase {
   /// The user is filling in the form; nothing has been sent.
   editing,
@@ -158,8 +167,12 @@ class ReportController extends Notifier<ReportState> {
     return ReportState(
       phase: ReportPhase.failed,
       failure: lostConnection
-          ? 'Nepavyko pateikti: nėra ryšio su serveriu. Pranešimas nepateiktas.'
-          : error.userMessage,
+          ? reportNoConnectionMessage
+          : switch (error.statusCode) {
+              403 => reportForbiddenMessage,
+              404 => reportPriceGoneMessage,
+              _ => error.userMessage,
+            },
       canRetry: lostConnection || serverTrouble,
     );
   }
