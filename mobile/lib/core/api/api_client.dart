@@ -94,17 +94,19 @@ class ApiClient {
         ),
       );
 
+  /// [timeout] replaces the standard send and receive limits for a slow request.
   Future<dynamic> post(
     String path, {
     Object? body,
     Map<String, String>? headers,
+    Duration? timeout,
     CancelToken? cancelToken,
   }) =>
       _send(
         () => _dio.post<dynamic>(
           '$apiPrefix$path',
           data: body,
-          options: Options(headers: headers),
+          options: Options(headers: headers, sendTimeout: timeout, receiveTimeout: timeout),
           cancelToken: cancelToken,
         ),
       );

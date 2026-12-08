@@ -50,6 +50,9 @@ class _HoldingAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
+    if (options.path.endsWith('/ping')) {
+      return pingReply(); // the form's connection check, not a submission
+    }
     requests.add(options);
     await release.future;
     return ResponseBody.fromString(

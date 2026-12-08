@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/utils/price_format.dart';
 import '../../shared/widgets/app_scaffold.dart';
 import '../age_gate/age_gate_host.dart';
+import '../label_scan/label_scan_panel.dart';
 import 'submit_price_controller.dart';
 import 'submit_price_models.dart';
 
@@ -119,6 +120,19 @@ class _SubmitPriceScreenState extends ConsumerState<SubmitPriceScreen> {
               ),
             ],
             const SizedBox(height: 24),
+            LabelScanPanel(
+              form: 'price',
+              enabled: !state.isSubmitting,
+              showReadProduct: true,
+              // Only fills the field: saving still needs "Patvirtinti".
+              onReading: (reading) {
+                final cents = reading.priceCents;
+                if (cents != null) {
+                  _price.text = priceFieldText(cents);
+                  controller.onPriceEdited();
+                }
+              },
+            ),
             TextField(
               controller: _price,
               enabled: !state.isSubmitting,
