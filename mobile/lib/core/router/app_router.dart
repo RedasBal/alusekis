@@ -6,6 +6,7 @@ import '../../features/admin/admin_screen.dart';
 import '../../features/admin_catalog/catalog_form_screen.dart';
 import '../../features/admin_catalog/catalog_list_screen.dart';
 import '../../features/admin_catalog/catalog_models.dart';
+import '../../features/admin_catalog/merge_screen.dart';
 import '../../features/admin_reports/admin_report_screen.dart';
 import '../../features/admin_reports/admin_reports_screen.dart';
 import '../../features/add_product/add_product_models.dart';
@@ -121,6 +122,15 @@ GoRouter buildRouter() => GoRouter(
                                       kind: kind,
                                       itemId: int.parse(state.pathParameters['itemId']!),
                                     ),
+                                    routes: [
+                                      GoRoute(
+                                        path: 'merge',
+                                        builder: (context, state) => MergeScreen(
+                                          kind: kind,
+                                          sourceId: int.parse(state.pathParameters['itemId']!),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),

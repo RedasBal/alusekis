@@ -37,6 +37,7 @@ abstract final class Routes {
   static String adminList(String kind) => '$adminCatalog/$kind';
   static String adminNewItem(String kind) => '$adminCatalog/$kind/new';
   static String adminItem(String kind, int id) => '$adminCatalog/$kind/$id';
+  static String adminMerge(String kind, int id) => '$adminCatalog/$kind/$id/merge';
   static const adminReports = '/account/admin/reports';
   static String adminReport(int reportId) => '/account/admin/reports/$reportId';
 }

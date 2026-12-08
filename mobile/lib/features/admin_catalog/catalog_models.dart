@@ -226,6 +226,43 @@ class CatalogItem {
   final Map<String, String> values;
 }
 
+/// What a merge would do, as the server sees it right now.
+class MergePreview {
+  const MergePreview({
+    required this.sourceId,
+    required this.sourceTitle,
+    required this.sourceVersion,
+    required this.targetId,
+    required this.targetTitle,
+    required this.targetVersion,
+    required this.priceCount,
+  });
+
+  factory MergePreview.fromJson(Map<String, dynamic> json) {
+    final source = json['source'] as Map<String, dynamic>;
+    final target = json['target'] as Map<String, dynamic>;
+    return MergePreview(
+      sourceId: (source['id'] as num).toInt(),
+      sourceTitle: source['title'] as String,
+      sourceVersion: (source['version'] as num).toInt(),
+      targetId: (target['id'] as num).toInt(),
+      targetTitle: target['title'] as String,
+      targetVersion: (target['version'] as num).toInt(),
+      priceCount: (json['priceCount'] as num).toInt(),
+    );
+  }
+
+  final int sourceId;
+  final String sourceTitle;
+  final int sourceVersion;
+  final int targetId;
+  final String targetTitle;
+  final int targetVersion;
+
+  /// How many price entries move.
+  final int priceCount;
+}
+
 class CatalogPage {
   const CatalogPage({required this.items, required this.total});
 

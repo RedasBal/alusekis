@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/view_state.dart';
+import '../../core/router/routes.dart';
 import '../../shared/widgets/app_scaffold.dart';
 import '../../shared/widgets/async_state_view.dart';
 import '../admin/admin_screen.dart';
@@ -189,6 +190,17 @@ class _FieldsState extends ConsumerState<_Fields> {
                 label: const Text('Archyvuoti'),
               ),
             ],
+          ],
+          // An archived duplicate can be merged too: its history needs a home.
+          if (item != null && !state.needsReload) ...[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: state.submitting
+                  ? null
+                  : () => context.push(Routes.adminMerge(widget.form.kind.name, item.id)),
+              icon: const Icon(Icons.merge),
+              label: const Text('Sujungti kaip dublikatą'),
+            ),
           ],
         ],
       ),
