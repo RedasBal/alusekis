@@ -1,3 +1,4 @@
+using System.Globalization;
 using Alusekis.Api.Api;
 using Alusekis.Api.Auth;
 using Microsoft.AspNetCore.Http.Features;
@@ -21,13 +22,32 @@ public static class LabelEndpoints
 
     public static IServiceCollection AddAlusekisLabels(this IServiceCollection services, IConfiguration configuration)
     {
-        if (string.Equals(configuration["LabelRecognition:Provider"], "Fake", StringComparison.OrdinalIgnoreCase))
+        services.AddOptions<LabelRecognitionOptions>()
+            .Bind(configuration.GetSection(LabelRecognitionOptions.SectionName))
+            .Validate(
+                o => o.IsValid(),
+                "LabelRecognition is wrong: Provider is Ollama or Fake, OllamaUrl is an http address of this " +
+                "computer (127.0.0.1), PromptVersion exists, TimeoutSeconds is 1-120, RequestsPerHour is at least 1.")
+            .ValidateOnStart();
+
+        services.AddSingleton<LabelRateLimiter>();
+
+        var settings = configuration.GetSection(LabelRecognitionOptions.SectionName).Get<LabelRecognitionOptions>()
+            ?? new LabelRecognitionOptions();
+        if (settings.IsProvider(LabelRecognitionOptions.FakeProvider))
         {
             services.AddSingleton<ILabelRecognizer, FakeLabelRecognizer>();
         }
         else
         {
-            services.AddSingleton<ILabelRecognizer, UnavailableLabelRecognizer>();
+            services.AddHttpClient<ILabelRecognizer, OllamaLabelRecognizer>(client =>
+                {
+                    client.Timeout = Timeout.InfiniteTimeSpan; // the recognizer has its own limit
+                    client.MaxResponseContentBufferSize = OllamaLabelRecognizer.MaxAnswerBytes;
+                })
+                // No proxy and no redirects: the photo goes to this computer and nowhere else.
+                .ConfigurePrimaryHttpMessageHandler(() =>
+                    new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false });
         }
 
         return services;
@@ -35,16 +55,28 @@ public static class LabelEndpoints
 
     public static RouteGroupBuilder MapLabels(this RouteGroupBuilder v1)
     {
-        v1.MapPost("/labels/recognize", Recognize).RequireAuthorization(Policies.User);
+        v1.MapPost("/labels/recognize", Recognize)
+            .RequireAuthorization(Policies.User)
+            // The general 10 s limit is too short for a model; the recognizer enforces its own.
+            .WithRequestTimeout(TimeSpan.FromSeconds(LabelRecognitionOptions.MaxTimeoutSeconds + 30));
         return v1;
     }
 
     private static async Task<IResult> Recognize(
         HttpContext http,
         ILabelRecognizer recognizer,
+        LabelRateLimiter limiter,
         ILoggerFactory loggers,
         CancellationToken ct)
     {
+        if (!limiter.TryAcquire(http.User.GetUserId(), out var retryAfter))
+        {
+            http.Response.Headers.RetryAfter =
+                ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+            return Error(http, StatusCodes.Status429TooManyRequests, ErrorCodes.TooManyRequests,
+                "Too many recognition requests. Try again later.");
+        }
+
         var (content, refused) = await ReadImageAsync(http, ct);
         if (refused is not null)
         {

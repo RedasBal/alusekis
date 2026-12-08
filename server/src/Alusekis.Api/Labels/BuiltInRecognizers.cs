@@ -11,10 +11,3 @@ public sealed class FakeLabelRecognizer : ILabelRecognizer
     public Task<LabelReading> RecognizeAsync(ReadOnlyMemory<byte> jpeg, CancellationToken cancellationToken) =>
         Task.FromResult(Reading);
 }
-
-/// <summary>Used while no recognizer is configured.</summary>
-public sealed class UnavailableLabelRecognizer : ILabelRecognizer
-{
-    public Task<LabelReading> RecognizeAsync(ReadOnlyMemory<byte> jpeg, CancellationToken cancellationToken) =>
-        throw new LabelRecognitionException(LabelRecognitionFailure.Unavailable);
-}
