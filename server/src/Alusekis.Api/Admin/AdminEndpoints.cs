@@ -24,6 +24,7 @@ public static class AdminEndpoints
         admin.MapAdminReports();
         admin.MapAdminStores();
         admin.MapAdminProducts();
+        admin.MapAdminMerges();
 
         return v1;
     }

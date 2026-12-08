@@ -147,6 +147,12 @@ public sealed class DataSeeder(AppDbContext db)
 
         foreach (var seed in SeedData.Prices)
         {
+            // Archived or merged away: seeding must not bring its prices back.
+            if (products[seed.ProductIndex].ArchivedAt is not null || stores[seed.StoreIndex].ArchivedAt is not null)
+            {
+                continue;
+            }
+
             var productId = products[seed.ProductIndex].Id;
             var storeId = stores[seed.StoreIndex].Id;
             if (!existing.Add((productId, storeId, seed.ObservedAt)))

@@ -56,6 +56,40 @@ namespace Alusekis.Api.Data.Migrations
                     b.ToTable("AuditEntries");
                 });
 
+            modelBuilder.Entity("Alusekis.Api.Domain.CatalogMerge", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("MergedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MovedPrices")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("SourceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("TargetId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntityType", "SourceId")
+                        .IsUnique();
+
+                    b.ToTable("CatalogMerges", t =>
+                        {
+                            t.HasCheckConstraint("CK_CatalogMerges_Different", "\"SourceId\" <> \"TargetId\"");
+                        });
+                });
+
             modelBuilder.Entity("Alusekis.Api.Domain.City", b =>
                 {
                     b.Property<long>("Id")

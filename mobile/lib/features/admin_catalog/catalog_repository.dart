@@ -63,6 +63,25 @@ class CatalogRepository {
         await _api.post('/admin/${kind.name}/$id/archive', body: {'version': version}),
       );
 
+  Future<MergePreview> mergePreview(CatalogKind kind, int sourceId, int targetId) async {
+    final dynamic data = await _api.get(
+      '/admin/${kind.name}/merge-preview',
+      queryParameters: {'sourceId': sourceId, 'targetId': targetId},
+    );
+    return _parse(() => MergePreview.fromJson(data as Map<String, dynamic>));
+  }
+
+  /// Merges exactly what [preview] described; refused if it changed meanwhile.
+  Future<void> merge(CatalogKind kind, MergePreview preview) => _api.post(
+        '/admin/${kind.name}/merge',
+        body: {
+          'sourceId': preview.sourceId,
+          'targetId': preview.targetId,
+          'sourceVersion': preview.sourceVersion,
+          'targetVersion': preview.targetVersion,
+        },
+      );
+
   CatalogItem _item(CatalogKind kind, dynamic data) =>
       _parse(() => CatalogItem.fromJson(kind, data as Map<String, dynamic>));
 
