@@ -77,7 +77,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.Property(x => x.Name).HasMaxLength(150);
             e.Property(x => x.NormalizedName).HasMaxLength(150);
-            e.Property(x => x.Brand).HasMaxLength(100);
+            e.Property(x => x.Brand).HasMaxLength(DomainLimits.MaxBrandLength);
+            e.Property(x => x.Version).IsConcurrencyToken();
             e.HasIndex(x => new { x.NormalizedName, x.VolumeMl }).IsUnique();
             e.HasOne(x => x.CreatedBy).WithMany()
                 .HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);

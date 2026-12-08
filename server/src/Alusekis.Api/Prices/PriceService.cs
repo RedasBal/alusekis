@@ -18,6 +18,7 @@ public enum PriceCreationStatus
     Created,
     InvalidPrice,
     ProductNotFound,
+    ProductArchived,
     StoreNotFound,
     StoreArchived,
 
@@ -65,9 +66,18 @@ public sealed class PriceService(AppDbContext db, TimeProvider clock) : IPriceSe
             return new PriceCreationResult(PriceCreationStatus.InvalidPrice);
         }
 
-        if (!await db.Products.AnyAsync(p => p.Id == command.ProductId, ct))
+        var product = await db.Products.AsNoTracking()
+            .Where(p => p.Id == command.ProductId)
+            .Select(p => new { p.ArchivedAt })
+            .FirstOrDefaultAsync(ct);
+        if (product is null)
         {
             return new PriceCreationResult(PriceCreationStatus.ProductNotFound);
+        }
+
+        if (product.ArchivedAt is not null)
+        {
+            return new PriceCreationResult(PriceCreationStatus.ProductArchived);
         }
 
         var store = await db.Stores.AsNoTracking()

@@ -104,6 +104,9 @@ public static class PriceEndpoints
                     $"priceCents must be {DomainLimits.MinPriceCents}-{DomainLimits.MaxPriceCents}.");
             case PriceCreationStatus.ProductNotFound:
                 return Error(http, StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Product not found.");
+            case PriceCreationStatus.ProductArchived:
+                return Error(http, StatusCodes.Status409Conflict, ErrorCodes.ProductArchived,
+                    "The product is archived and takes no new prices.");
             case PriceCreationStatus.StoreNotFound:
                 return Error(http, StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Store not found.");
             case PriceCreationStatus.StoreArchived:

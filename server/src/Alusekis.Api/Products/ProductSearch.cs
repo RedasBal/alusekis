@@ -44,7 +44,7 @@ public static class ProductSearch
         }
 
         var products = await db.Products.AsNoTracking()
-            .Where(p => p.NormalizedName.Contains(normalizedQuery))
+            .Where(p => p.ArchivedAt == null && p.NormalizedName.Contains(normalizedQuery))
             .OrderBy(p => p.NormalizedName.StartsWith(normalizedQuery) ? 0 : 1)
             .ThenBy(p => p.NormalizedName)
             .ThenBy(p => p.VolumeMl)

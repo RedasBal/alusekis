@@ -193,22 +193,30 @@ public static class ProductCreation
         }
     }
 
-    private static Task<NewProductDto?> FindExistingAsync(
+    private sealed record ExistingProduct(NewProductDto Product, bool IsArchived);
+
+    private static Task<ExistingProduct?> FindExistingAsync(
         AppDbContext db, string normalizedName, int volumeMl, CancellationToken ct) =>
         db.Products.AsNoTracking()
             .Where(p => p.NormalizedName == normalizedName && p.VolumeMl == volumeMl)
-            .Select(p => new NewProductDto(p.Id, p.Name, p.VolumeMl))
+            .Select(p => new ExistingProduct(new NewProductDto(p.Id, p.Name, p.VolumeMl), p.ArchivedAt != null))
             .FirstOrDefaultAsync(ct);
 
-    private static IResult ProductExists(HttpContext http, IOptions<HttpJsonOptions> jsonOptions, NewProductDto existing) =>
-        Results.Json(
-            new ProductExistsDto(
-                ErrorCodes.ProductExists,
-                "A product with this name and volume already exists.",
-                http.TraceIdentifier,
-                existing),
-            jsonOptions.Value.SerializerOptions,
-            statusCode: StatusCodes.Status409Conflict);
+    /// <summary>An archived product is not suggested: it cannot be opened or priced.</summary>
+    private static IResult ProductExists(
+        HttpContext http, IOptions<HttpJsonOptions> jsonOptions, ExistingProduct existing) =>
+        existing.IsArchived
+            ? ErrorResponses.Result(
+                http, StatusCodes.Status409Conflict, ErrorCodes.ProductArchived,
+                "A product with this name and volume is archived.")
+            : Results.Json(
+                new ProductExistsDto(
+                    ErrorCodes.ProductExists,
+                    "A product with this name and volume already exists.",
+                    http.TraceIdentifier,
+                    existing.Product),
+                jsonOptions.Value.SerializerOptions,
+                statusCode: StatusCodes.Status409Conflict);
 
     /// <summary>What makes two requests "the same": the fields that decide what is recorded.</summary>
     private static string Fingerprint(string normalizedName, int volumeMl, long storeId, int priceCents)

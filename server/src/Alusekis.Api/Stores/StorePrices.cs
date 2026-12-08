@@ -43,7 +43,8 @@ public static class StorePrices
     /// </summary>
     public static IQueryable<PriceEntry> LatestApproved(AppDbContext db, long storeId) =>
         db.PriceEntries.AsNoTracking()
-            .Where(p => p.StoreId == storeId && p.Status == PriceStatus.Approved)
+            .Where(p => p.StoreId == storeId && p.Status == PriceStatus.Approved
+                && p.Product.ArchivedAt == null)
             .Where(p => !db.PriceEntries.Any(n =>
                 n.StoreId == p.StoreId
                 && n.ProductId == p.ProductId

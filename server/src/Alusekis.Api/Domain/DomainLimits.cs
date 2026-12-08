@@ -19,4 +19,5 @@ public static class DomainLimits
 
     public const int MaxStoreNameLength = 150;
     public const int MaxStoreAddressLength = 250;
+    public const int MaxBrandLength = 100;
 }
