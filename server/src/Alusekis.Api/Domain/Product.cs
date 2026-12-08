@@ -23,5 +23,14 @@ public class Product
 
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>
+    /// Set when an administrator archived the product: it is no longer listed and takes no new
+    /// prices, but its price history stays.
+    /// </summary>
+    public DateTime? ArchivedAt { get; set; }
+
+    /// <summary>Concurrency token, increased by every administrator change.</summary>
+    public long Version { get; set; }
+
     public List<PriceEntry> PriceEntries { get; set; } = [];
 }

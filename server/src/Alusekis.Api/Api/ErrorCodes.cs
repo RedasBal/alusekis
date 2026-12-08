@@ -38,6 +38,19 @@ public static class ErrorCodes
     // Report decisions.
     public const string ReportChanged = "report_changed";
 
+    // Catalog administration.
+    public const string NameInvalid = "name_invalid";
+    public const string AddressInvalid = "address_invalid";
+    public const string CityInvalid = "city_invalid";
+    public const string LatitudeInvalid = "latitude_invalid";
+    public const string LongitudeInvalid = "longitude_invalid";
+    public const string StoreExists = "store_exists";
+    public const string StoreArchived = "store_archived";
+    public const string VersionConflict = "version_conflict";
+    public const string VolumeInvalid = "volume_invalid";
+    public const string BrandInvalid = "brand_invalid";
+    public const string ProductArchived = "product_archived";
+
     public static string ForStatus(int statusCode) => statusCode switch
     {
         StatusCodes.Status400BadRequest => BadRequest,

@@ -225,16 +225,28 @@ Rikiavimas: pirma pavadinimai, kurie **prasideda** užklausa, tada pagal normali
 }
 ```
 
-### `POST /api/v1/products` (prisijungus)
+### ✅ `POST /api/v1/products` (prisijungus: `User` arba `Admin`, NI-08)
+Naujas produktas su pirma kaina vienoje parduotuvėje (vienoje transakcijoje).
 ```json
-// užklausa (+ Idempotency-Key)
-{ "name": "Dundulis Kvietinis", "brand": "Dundulis", "volumeMl": 500 }
+// užklausa
+{ "name": "Dundulis Kvietinis", "volumeMl": 500, "storeId": 1, "priceCents": 229, "idempotencyKey": "2b1f0c3e-..." }
 ```
 ```json
 // 201
-{ "id": 31, "name": "Dundulis Kvietinis", "brand": "Dundulis", "volumeMl": 500, "createdAt": "2026-11-23T10:00:00Z" }
+{
+  "product": { "id": 31, "name": "Dundulis Kvietinis", "volumeMl": 500 },
+  "price": { "id": 61, "productId": 31, "storeId": 1, "priceCents": 229, "observedAt": "2026-11-24T08:46:02Z", "isLargeChange": false }
+}
 ```
-`409 conflict` – produktas su tuo pačiu normalizuotu pavadinimu ir talpa jau yra.
+
+| Atvejis | Atsakymas |
+|---|---|
+| Blogas pavadinimas (2–150 simb.), talpa, nėra `storeId` ar `idempotencyKey` | `422 validation_failed` |
+| Bloga kaina | `422 price_invalid` |
+| Nėra parduotuvės | `404 not_found` |
+| Toks produktas (normalizuotas pavadinimas + talpa) jau yra | `409 product_exists` su `existingProduct` |
+| Toks produktas yra, bet archyvuotas | `409 product_archived` (be `existingProduct`) |
+| Parduotuvė archyvuota | `409 store_archived` |
 
 ### ✅ `GET /api/v1/products/{productId}/prices?sort=asc|desc` (NI-05)
 Palyginimas: to paties produkto naujausia **patvirtinta** (`Approved`) kaina **kiekvienoje parduotuvėje** (pagal `ObservedAt` mažėjančiai, tada `Id`). `Rejected` ir `Pending` įrašai neimami. Prisijungti nereikia. Anksčiau planuotas `.../compare` pakeistas šiuo endpoint'u.
@@ -422,6 +434,68 @@ Visi `/api/v1/admin/...` maršrutai skirti tik `Admin`: neprisijungęs gauna `40
 ```json
 { "status": "ok" }
 ```
+
+### ✅ Katalogas: parduotuvės ir produktai (NI-11, FR-13)
+
+| Metodas ir kelias | Paskirtis | Sėkmė |
+|---|---|---|
+| `GET /api/v1/admin/stores?q=&includeArchived=false&page=1&pageSize=20` | sąrašas; `q` ieško pavadinime, adrese, mieste | `200` `{ items, total, page, pageSize }` |
+| `GET /api/v1/admin/stores/{id}` | viena parduotuvė | `200` |
+| `POST /api/v1/admin/stores` | sukurti | `201` |
+| `PUT /api/v1/admin/stores/{id}` | redaguoti (su `version`) | `200` |
+| `POST /api/v1/admin/stores/{id}/archive` | archyvuoti (`{ "version": 0 }`) | `200` |
+| `GET /api/v1/admin/products?q=&includeArchived=false&page=1&pageSize=20` | sąrašas; `q` ieško pavadinime | `200` |
+| `GET /api/v1/admin/products/{id}` | vienas produktas | `200` |
+| `POST /api/v1/admin/products` | sukurti | `201` |
+| `PUT /api/v1/admin/products/{id}` | redaguoti (su `version`) | `200` |
+| `POST /api/v1/admin/products/{id}/archive` | archyvuoti | `200` |
+
+Paieška nejautri didžiosioms raidėms ir diakritikams.
+
+```json
+// POST/PUT parduotuvė (PUT – papildomai "version")
+{ "name": "Šilas", "address": "Ozo g. 1", "cityId": 1, "latitude": 54.7117, "longitude": 25.2827 }
+// atsakymas
+{ "id": 13, "name": "Šilas", "address": "Ozo g. 1", "city": { "id": 1, "name": "Vilnius" }, "latitude": 54.7117, "longitude": 25.2827, "version": 0, "archivedAt": null }
+```
+```json
+// POST/PUT produktas (PUT – papildomai "version"); brand neprivalomas
+{ "name": "Dundulis Kvietinis", "brand": "Dundulis", "volumeMl": 500 }
+// atsakymas
+{ "id": 31, "name": "Dundulis Kvietinis", "brand": "Dundulis", "volumeMl": 500, "version": 0, "archivedAt": null }
+```
+
+| Laukas | Taisyklė | Klaida (`422`) |
+|---|---|---|
+| parduotuvės `name` | 1–150 simb. | `name_invalid` |
+| `address` | 1–250 simb. | `address_invalid` |
+| `cityId` | esamas miestas | `city_invalid` |
+| `latitude` / `longitude` | −90…90 / −180…180 | `latitude_invalid` / `longitude_invalid` |
+| produkto `name` | 2–150 simb. | `name_invalid` |
+| `brand` | iki 100 simb. | `brand_invalid` |
+| `volumeMl` | 1–50000 | `volume_invalid` |
+
+| Atvejis | Atsakymas |
+|---|---|
+| Tokia parduotuvė (miestas + pavadinimas + adresas) jau yra | `409 store_exists` |
+| Toks produktas (normalizuotas pavadinimas + talpa) jau yra | `409 product_exists` |
+| Pasenusi `version` | `409 version_conflict`, niekas nepakeičiama |
+| Keičiamas archyvuotas objektas | `409 store_archived` / `product_archived` |
+| Nėra objekto | `404 not_found` |
+
+Kiekvienas kūrimas, keitimas ir archyvavimas **toje pačioje transakcijoje** įrašomas į auditą: veiksmas (`store.created`/`updated`/`archived`, `product.*`), objekto tipas ir ID, veikėjas, UTC laikas.
+
+#### Archyvavimas
+Archyvuotas objektas netrinamas, o jo atkūrimo kol kas nėra. Jis ir toliau užima unikalų pavadinimą.
+
+| Kur | Archyvuota parduotuvė | Archyvuotas produktas |
+|---|---|---|
+| `GET /stores` | nerodoma | – |
+| `GET /stores/{id}/prices` | `404` | produktas nerodomas |
+| `GET /products/search` | jos kaina neskaičiuojama kaip pigiausia | nerodomas |
+| `GET /products/{id}/prices` | jos kaina nerodoma | `404` |
+| `GET .../history` | istorija išlieka | istorija išlieka |
+| `POST /prices`, `POST /products` | `409 store_archived` | `409 product_archived` |
 
 ### Demonstracinis administratorius
 Slaptažodis (12–128 simb.) imamas tik iš konfigūracijos ir nerašomas į kodą ar git:

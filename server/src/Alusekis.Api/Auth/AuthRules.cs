@@ -64,4 +64,10 @@ public static class AuditActions
     public const string AdminCreated = "account.admin_created";
     public const string ReportConfirmed = "report.confirmed";
     public const string ReportRejected = "report.rejected";
+    public const string StoreCreated = "store.created";
+    public const string StoreUpdated = "store.updated";
+    public const string StoreArchived = "store.archived";
+    public const string ProductCreated = "product.created";
+    public const string ProductUpdated = "product.updated";
+    public const string ProductArchived = "product.archived";
 }

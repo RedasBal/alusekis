@@ -43,19 +43,20 @@ public static class StorePrices
     /// </summary>
     public static IQueryable<PriceEntry> LatestApproved(AppDbContext db, long storeId) =>
         db.PriceEntries.AsNoTracking()
-            .Where(p => p.StoreId == storeId && p.Status == PriceStatus.Approved)
+            .Where(p => p.StoreId == storeId && p.Status == PriceStatus.Approved
+                && p.Product.ArchivedAt == null)
             .Where(p => !db.PriceEntries.Any(n =>
                 n.StoreId == p.StoreId
                 && n.ProductId == p.ProductId
                 && n.Status == PriceStatus.Approved
                 && (n.ObservedAt > p.ObservedAt || (n.ObservedAt == p.ObservedAt && n.Id > p.Id))));
 
-    /// <summary>Returns null when the store does not exist.</summary>
+    /// <summary>Returns null when the store does not exist or is archived.</summary>
     public static async Task<StorePricesResponse?> QueryAsync(
         AppDbContext db, DateTime utcNow, long storeId, int page, int pageSize, CancellationToken ct)
     {
         var store = await db.Stores.AsNoTracking()
-            .Where(s => s.Id == storeId)
+            .Where(s => s.Id == storeId && s.ArchivedAt == null)
             .Select(s => new StoreSummaryDto(s.Id, s.Name, s.Address))
             .FirstOrDefaultAsync(ct);
         if (store is null)

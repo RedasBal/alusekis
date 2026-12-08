@@ -44,7 +44,7 @@ public static class ProductSearch
         }
 
         var products = await db.Products.AsNoTracking()
-            .Where(p => p.NormalizedName.Contains(normalizedQuery))
+            .Where(p => p.ArchivedAt == null && p.NormalizedName.Contains(normalizedQuery))
             .OrderBy(p => p.NormalizedName.StartsWith(normalizedQuery) ? 0 : 1)
             .ThenBy(p => p.NormalizedName)
             .ThenBy(p => p.VolumeMl)
@@ -87,7 +87,8 @@ public static class ProductSearch
         AppDbContext db, List<long> productIds, CancellationToken ct)
     {
         var rows = await db.PriceEntries.AsNoTracking()
-            .Where(p => productIds.Contains(p.ProductId) && p.Status == PriceStatus.Approved)
+            .Where(p => productIds.Contains(p.ProductId) && p.Status == PriceStatus.Approved
+                && p.Store.ArchivedAt == null)
             .Where(p => !db.PriceEntries.Any(n =>
                 n.ProductId == p.ProductId
                 && n.StoreId == p.StoreId

@@ -34,7 +34,8 @@ public static class ProductPrices
     /// </summary>
     public static IQueryable<PriceEntry> LatestApprovedPerStore(AppDbContext db, long productId) =>
         db.PriceEntries.AsNoTracking()
-            .Where(p => p.ProductId == productId && p.Status == PriceStatus.Approved)
+            .Where(p => p.ProductId == productId && p.Status == PriceStatus.Approved
+                && p.Store.ArchivedAt == null)
             .Where(p => !db.PriceEntries.Any(n =>
                 n.ProductId == p.ProductId
                 && n.StoreId == p.StoreId
@@ -42,7 +43,7 @@ public static class ProductPrices
                 && (n.ObservedAt > p.ObservedAt || (n.ObservedAt == p.ObservedAt && n.Id > p.Id))));
 
     /// <summary>
-    /// Returns null when the product does not exist. Cheapest first when <paramref name="descending"/>
+    /// Returns null when the product does not exist or is archived. Cheapest first when <paramref name="descending"/>
     /// is false; equal prices always by store id (ascending) so the order is stable.
     /// Two statements: the product, then its prices.
     /// </summary>
@@ -50,7 +51,7 @@ public static class ProductPrices
         AppDbContext db, DateTime utcNow, long productId, bool descending, CancellationToken ct)
     {
         var product = await db.Products.AsNoTracking()
-            .Where(p => p.Id == productId)
+            .Where(p => p.Id == productId && p.ArchivedAt == null)
             .Select(p => new ProductSummaryDto(p.Id, p.Name, p.Brand, p.VolumeMl))
             .FirstOrDefaultAsync(ct);
         if (product is null)

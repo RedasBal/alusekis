@@ -138,7 +138,7 @@ public static class StoreEndpoints
     {
         // An unknown city is simply a city without stores: empty list, not an error.
         var stores = await db.Stores.AsNoTracking()
-            .Where(s => s.CityId == cityId)
+            .Where(s => s.CityId == cityId && s.ArchivedAt == null)
             .Include(s => s.City)
             .ToListAsync(ct);
 
@@ -158,7 +158,7 @@ public static class StoreEndpoints
         var box = GeoMath.BoundingBoxAround(lat, lng, radiusKm);
 
         var query = db.Stores.AsNoTracking()
-            .Where(s => s.Latitude != null && s.Longitude != null
+            .Where(s => s.ArchivedAt == null && s.Latitude != null && s.Longitude != null
                 && s.Latitude >= box.MinLat && s.Latitude <= box.MaxLat);
         if (box.MinLng is { } minLng && box.MaxLng is { } maxLng)
         {

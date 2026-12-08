@@ -91,7 +91,8 @@ void main() {
 
     await tester.tap(find.text('Katalogas'));
     await tester.pumpAndSettle();
-    expect(find.text(adminCatalogEmptyMessage), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Parduotuvės'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Produktai'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Atgal'));
     await tester.pumpAndSettle();
@@ -121,12 +122,15 @@ void main() {
         Routes.adminCatalog,
         Routes.adminReports,
         Routes.adminReport(5),
+        Routes.adminList('stores'),
+        Routes.adminNewItem('products'),
+        Routes.adminItem('stores', 5),
       ]) {
         await _goTo(tester, route);
 
         expect(find.text(adminOnlyMessage), findsOneWidget);
         expect(find.text('Katalogas'), route == Routes.adminCatalog ? findsOneWidget : findsNothing);
-        expect(find.text(adminCatalogEmptyMessage), findsNothing);
+        expect(find.widgetWithText(ListTile, 'Produktai'), findsNothing);
         expect(_adapter.requests.where((r) => r.path.contains('/admin/')), isEmpty);
       }
     });

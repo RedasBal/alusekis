@@ -92,8 +92,9 @@ public sealed class DataSeeder(AppDbContext db)
             }
 
             // Rows seeded before coordinates existed are completed in place, never duplicated.
-            store.Latitude = seed.Latitude;
-            store.Longitude = seed.Longitude;
+            // Coordinates an administrator has changed are kept.
+            store.Latitude ??= seed.Latitude;
+            store.Longitude ??= seed.Longitude;
 
             result.Add(store);
         }

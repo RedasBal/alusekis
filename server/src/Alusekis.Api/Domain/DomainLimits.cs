@@ -16,4 +16,8 @@ public static class DomainLimits
 
     /// <summary>Longest comment of a report decision, in characters (at least 1).</summary>
     public const int MaxDecisionCommentLength = 500;
+
+    public const int MaxStoreNameLength = 150;
+    public const int MaxStoreAddressLength = 250;
+    public const int MaxBrandLength = 100;
 }
