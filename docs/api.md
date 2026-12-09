@@ -558,7 +558,7 @@ El. paštas – `admin@alusekis.local`, keičiamas per `DemoAdmin__Email`. Pakar
 | Neprisijungęs / `Guest` | `401 unauthorized` / `403 forbidden` |
 | Ollama neveikia, nėra modelio | `503 recognition_unavailable` |
 | Modelis atsakė nesuprantamai | `502 recognition_failed` |
-| Viršytas 20 s limitas | `504 recognition_timeout` |
+| Viršytas 240 s limitas | `504 recognition_timeout` |
 
 Nuotrauka pasukama pagal EXIF, sumažinama iki 1280 px ilgiausios kraštinės ir perkoduojama (EXIF ir vieta pašalinami). Ji laikoma **tik atmintyje**: laikinų failų nesukuriama. Ji siunčiama tik į šiame kompiuteryje veikiančią Ollama; nuotrauka ir modelio atsakymas nelogginami. Modelio atsakymas laikomas nepatikima įvestimi: pavadinimas 2–150 simb. vienoje eilutėje, kaina 1–50000 ct, talpa 1–50000 ml, kitaip `null`. Imama įprasta pakuotės kaina (ne €/l, ne užstatas, ne kaina su lojalumo kortele).
 
@@ -568,10 +568,10 @@ Reikia vietos diske: **bent 4 GB programai** ir dar modeliui (`qwen3-vl:2b` ~1,9
 2. Naujame PowerShell lange:
 ```powershell
 ollama --version
-ollama pull qwen3-vl:8b      # silpnesniam kompiuteriui: ollama pull qwen3-vl:2b
+ollama pull qwen3-vl:8b      # silpnesniam kompiuteriui: ollama pull qwen3-vl:2b-instruct
 ollama list
 ```
-3. Jei naudojate ne numatytąjį modelį, prieš paleisdami serverį: `$env:LabelRecognition__Model = "qwen3-vl:2b"`.
+3. Jei naudojate ne numatytąjį modelį, prieš paleisdami serverį: `$env:LabelRecognition__Model = "qwen3-vl:2b-instruct"`.
 
 **Portas iš išorės nepasiekiamas.** Ollama pagal nutylėjimą klauso tik `127.0.0.1:11434`. Nenustatykite `OLLAMA_HOST` ir nekurkite portui ugniasienės taisyklių. Patikrinimas (turi rodyti tik `127.0.0.1`):
 ```powershell
@@ -585,7 +585,7 @@ Telefonas jungiasi tik prie backend'o, ne prie Ollama.
 | `LabelRecognition:OllamaUrl` | `LabelRecognition__OllamaUrl` | `http://127.0.0.1:11434` (tik šio kompiuterio adresas) |
 | `LabelRecognition:Model` | `LabelRecognition__Model` | `qwen3-vl:8b` |
 | `LabelRecognition:PromptVersion` | `LabelRecognition__PromptVersion` | `v1` |
-| `LabelRecognition:TimeoutSeconds` | `LabelRecognition__TimeoutSeconds` | `20` |
+| `LabelRecognition:TimeoutSeconds` | `LabelRecognition__TimeoutSeconds` | `240` |
 | `LabelRecognition:RequestsPerHour` | `LabelRecognition__RequestsPerHour` | `10` |
 
 Pirmoji užklausa po paleidimo gali viršyti limitą, nes modelis dar kraunamas (vėliau jis laikomas atmintyje 10 min.).

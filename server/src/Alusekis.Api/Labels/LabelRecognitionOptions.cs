@@ -19,12 +19,12 @@ public sealed class LabelRecognitionOptions
     /// <summary>Which instruction text to use, see <see cref="LabelPrompts"/>.</summary>
     public string PromptVersion { get; set; } = LabelPrompts.V1;
 
-    public int TimeoutSeconds { get; set; } = 20;
+    public int TimeoutSeconds { get; set; } = 240;
 
     public int RequestsPerHour { get; set; } = 10;
 
     /// <summary>The longest time limit that can be configured.</summary>
-    public const int MaxTimeoutSeconds = 120;
+    public const int MaxTimeoutSeconds = 240;
 
     public bool IsValid() =>
         (IsProvider(OllamaProvider) || IsProvider(FakeProvider))
