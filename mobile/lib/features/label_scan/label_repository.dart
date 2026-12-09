@@ -32,7 +32,7 @@ class LabelRepository {
   static const int maxImageBytes = 5 * 1024 * 1024;
 
   /// A model needs longer than ordinary requests.
-  static const Duration timeLimit = Duration(seconds: 20);
+  static const Duration timeLimit = Duration(seconds: 255);
 
   final ApiClient _api;
 

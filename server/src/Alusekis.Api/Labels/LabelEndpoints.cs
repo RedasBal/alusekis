@@ -27,7 +27,8 @@ public static class LabelEndpoints
             .Validate(
                 o => o.IsValid(),
                 "LabelRecognition is wrong: Provider is Ollama or Fake, OllamaUrl is an http address of this " +
-                "computer (127.0.0.1), PromptVersion exists, TimeoutSeconds is 1-120, RequestsPerHour is at least 1.")
+                $"computer (127.0.0.1), PromptVersion exists, TimeoutSeconds is 1-{LabelRecognitionOptions.MaxTimeoutSeconds}, " +
+                "RequestsPerHour is at least 1.")
             .ValidateOnStart();
 
         services.AddSingleton<LabelRateLimiter>();

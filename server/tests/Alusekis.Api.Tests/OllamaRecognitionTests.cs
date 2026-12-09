@@ -90,7 +90,10 @@ public sealed class OllamaRecognitionTests : IDisposable
         var sent = JsonDocument.Parse(body).RootElement;
         Assert.Equal("qwen3-vl:8b", sent.GetProperty("model").GetString());
         Assert.False(sent.GetProperty("stream").GetBoolean());
-        Assert.Equal("object", sent.GetProperty("format").GetProperty("type").GetString());
+        var format = sent.GetProperty("format");
+        Assert.Equal("object", format.GetProperty("type").GetString());
+        Assert.False(format.GetProperty("additionalProperties").GetBoolean());
+        Assert.Equal(512, sent.GetProperty("options").GetProperty("num_predict").GetInt32());
         var messages = sent.GetProperty("messages");
         var instruction = messages[0].GetProperty("content").GetString()!;
         Assert.Contains("per litre", instruction);
@@ -248,7 +251,7 @@ public sealed class OllamaRecognitionTests : IDisposable
         var defaults = new LabelRecognitionOptions();
 
         Assert.True(defaults.IsValid());
-        Assert.Equal(("qwen3-vl:8b", 20, 10), (defaults.Model, defaults.TimeoutSeconds, defaults.RequestsPerHour));
+        Assert.Equal(("qwen3-vl:8b", 240, 10), (defaults.Model, defaults.TimeoutSeconds, defaults.RequestsPerHour));
         Assert.False(new LabelRecognitionOptions { PromptVersion = "v9" }.IsValid());
     }
 

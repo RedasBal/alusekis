@@ -26,7 +26,8 @@ public sealed class OllamaLabelRecognizer(
             "volumeMl": { "type": ["integer", "null"] },
             "priceCents": { "type": ["integer", "null"] }
           },
-          "required": ["name", "volumeMl", "priceCents"]
+          "required": ["name", "volumeMl", "priceCents"],
+          "additionalProperties": false
         }
         """).RootElement;
 
@@ -40,7 +41,8 @@ public sealed class OllamaLabelRecognizer(
             think = false,
             format = Schema,
             keep_alive = "10m", // loading the model again would eat most of the time limit
-            options = new { temperature = 0 },
+            // The label needs only three fields. Stop a model that keeps generating.
+            options = new { temperature = 0, num_predict = 512 },
             messages = new object[]
             {
                 new { role = "system", content = LabelPrompts.Find(settings.PromptVersion) },
